@@ -1,0 +1,120 @@
+@import '@fontsource/overpass/latin-400.css';
+@import '@fontsource/overpass/latin-500.css';
+@import '@fontsource/overpass/latin-600.css';
+@import '@fontsource/overpass/latin-700.css';
+@import '@fontsource/overpass/latin-800.css';
+@import 'leaflet/dist/leaflet.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+  Sistema visual: "señalización vial".
+  Asfalto para la navegación, concreto para el fondo, azul de señal informativa para las acciones
+  y amarillo de demarcación SOLO para la línea de carril que marca dónde estás.
+  Tipografía: Overpass, derivada de la letra de las señales de carretera.
+*/
+:root {
+  color-scheme: light;
+  --asfalto: #24292e;
+  --concreto: #edefee;
+  --superficie: #ffffff;
+  --linea: #d9dddb;
+  --tinta: #1e2328;
+  --tinta-2: #4e565d;
+  --tinta-3: #737c83;
+  --senal: #1d5faf;
+  --demarcacion: #f2b300;
+  --sev-1: #e39a7f;
+  --sev-2: #c8553a;
+  --sev-3: #86281a;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-concreto text-tinta font-sans text-base antialiased;
+    font-feature-settings: 'kern' 1;
+  }
+  h1, h2, h3, h4 { @apply text-tinta; letter-spacing: -0.01em; }
+  :focus-visible { outline: 2px solid var(--senal); outline-offset: 2px; border-radius: 4px; }
+  ::selection { background: #cfe0f6; }
+  input, select, textarea, button { font: inherit; }
+  [hidden] { display: none !important; }
+}
+
+@layer components {
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Textura de asfalto: grano fino sobre el gris de la barra lateral */
+  .asfalto {
+    background-color: var(--asfalto);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .055 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* Línea de carril: discontinua en reposo, continua donde estás */
+  .carril {
+    background-image: repeating-linear-gradient(to bottom, var(--demarcacion) 0 14px, transparent 14px 26px);
+    opacity: 0.55;
+  }
+
+  .panel { @apply bg-superficie border border-linea rounded-panel; }
+  .etiqueta-campo { @apply block text-sm font-semibold text-tinta-2 mb-1; }
+  .control {
+    @apply w-full rounded-control border border-linea-fuerte bg-superficie px-3 py-2 text-base text-tinta placeholder:text-tinta-3;
+    @apply focus:border-senal focus:outline-none focus:ring-2 focus:ring-senal/25;
+  }
+  .control[aria-invalid='true'] { @apply border-estado-critico focus:ring-estado-critico/20; }
+  select.control {
+    appearance: none;
+    padding-right: 2rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%234e565d' stroke-width='1.6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+  }
+  .tabla { @apply w-full text-sm; border-collapse: separate; border-spacing: 0; }
+  .tabla th { @apply text-left font-semibold text-tinta-2 bg-[#f6f7f6] border-b border-linea px-3 py-2 whitespace-nowrap; position: sticky; top: 0; z-index: 1; }
+  .tabla td { @apply border-b border-linea px-3 py-2.5 align-middle; }
+  .tabla tbody tr:last-child td { border-bottom: 0; }
+  .fila-clic { @apply cursor-pointer hover:bg-senal-suave/50; }
+}
+
+/* Leaflet con la paleta del observatorio */
+.leaflet-container { font-family: Overpass, system-ui, sans-serif; background: #e8eae9; }
+.leaflet-control-attribution { font-size: 10px; background: rgba(255, 255, 255, 0.8) !important; }
+.leaflet-tooltip.etiqueta-mapa {
+  background: var(--tinta); color: #fff; border: 0; border-radius: 6px; padding: 4px 8px; font-size: 12px; box-shadow: 0 4px 10px rgba(0,0,0,.2);
+}
+.leaflet-tooltip.etiqueta-mapa::before { display: none; }
+.leaflet-tooltip.etiqueta-grupo { background: transparent; border: 0; box-shadow: none; color: #fff; font-weight: 800; font-size: 13px; }
+.leaflet-tooltip.etiqueta-grupo::before { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* Grupo de marcadores del mapa (leaflet.markercluster): número de daños, anillo con la severidad más alta */
+.grupo-mapa {
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  background: #24292e;
+  color: #fff;
+  font-weight: 800;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  border: 2px solid #fff;
+}
+.leaflet-cluster-anim .leaflet-marker-icon, .leaflet-cluster-anim .leaflet-marker-shadow { transition: transform 0.25s ease-out, opacity 0.25s ease-in; }
+@media (prefers-reduced-motion: reduce) { .leaflet-cluster-anim .leaflet-marker-icon { transition: none; } }
+
+/* Impresión y "Guardar como PDF" (Informes): sin menú, sin botones, paneles completos */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  html, body { background: #fff !important; }
+  header.sticky, aside, nav, button, .leaflet-control-container { display: none !important; }
+  main { max-width: none !important; padding: 0 !important; }
+  .panel { break-inside: avoid; box-shadow: none !important; border: 1px solid #cfd4d1 !important; }
+  a { color: inherit !important; text-decoration: none !important; }
+}
