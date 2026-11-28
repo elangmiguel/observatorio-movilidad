@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\CriterioGravedad;
+use App\Models\EstadoReporte;
 use App\Models\Reporte;
 use App\Models\Severidad;
 use App\Models\Validacion;
@@ -22,6 +23,13 @@ class ValidacionController extends Controller
         Validacion::DECISION_APROBADO => 'reportes.aprobar',
         Validacion::DECISION_CORREGIDO => 'reportes.corregir',
         Validacion::DECISION_RECHAZADO => 'reportes.rechazar',
+    ];
+
+    /** Estado en que queda el reporte según la decisión de la validación. */
+    private const ESTADO_DECISION = [
+        Validacion::DECISION_APROBADO => 'aprobado',
+        Validacion::DECISION_CORREGIDO => 'aprobado',
+        Validacion::DECISION_RECHAZADO => 'rechazado',
     ];
 
     /** Historial de validaciones de un reporte, de la más reciente a la más antigua. */
@@ -46,7 +54,7 @@ class ValidacionController extends Controller
 
     /**
      * Registra la validación técnica de un reporte: la decisión, los deterioros
-     * observados con sus medidas y el diagnóstico global. Al guardarla, la base
+     * observados con sus medidas y el diagnóstico global. En la misma transacción
      * deja vigente esta validación y actualiza el estado del reporte.
      */
     public function store(Request $request, string $reporte): JsonResponse
@@ -74,13 +82,10 @@ class ValidacionController extends Controller
             'deterioros.*.longitud_afectada_pct' => ['nullable', 'numeric', 'between:0,100'],
             'deterioros.*.observacion' => ['nullable', 'string'],
         ]);
-	$codigoEstado = $datos['decision'] === Validacion::DECISION_RECHAZADO ? 'rechazado' : 'aprobado';
 
-	$modelo->update([
-		    'estado_reporte_id' => EstadoReporte::where('codigo', $codigoEstado)->firstOrFail()->id,
-	]);
         $usuario = $request->user();
 
+        // Primero se autoriza y se comprueba el estado; nada se modifica antes de esto.
         abort_unless(
             $usuario->tienePermiso(self::PERMISO_DECISION[$datos['decision']]),
             403,
@@ -92,8 +97,14 @@ class ValidacionController extends Controller
         $filas = $rechazado ? [] : $this->completarGravedad($datos['deterioros'] ?? []);
         $principal = $rechazado ? null : $this->deterioroPrincipal($filas);
         $estadoAnterior = $modelo->estadoReporte->codigo;
+        $estadoNuevoId = $this->idEstado(self::ESTADO_DECISION[$datos['decision']]);
 
-        $validacion = DB::transaction(function () use ($datos, $modelo, $usuario, $filas, $principal) {
+        $validacion = DB::transaction(function () use ($datos, $modelo, $usuario, $filas, $principal, $estadoNuevoId) {
+            // Solo una validación vigente por reporte.
+            Validacion::where('reporte_id', $modelo->id)
+                ->where('es_vigente', true)
+                ->update(['es_vigente' => false]);
+
             $validacion = Validacion::create([
                 'reporte_id' => $modelo->id,
                 'usuario_id' => $usuario->id,
@@ -106,9 +117,14 @@ class ValidacionController extends Controller
                 'observacion' => $datos['observacion'] ?? null,
             ]);
 
+            // Por consulta directa, para no depender de que es_vigente sea asignable en el modelo.
+            Validacion::whereKey($validacion->getKey())->update(['es_vigente' => true]);
+
             foreach ($filas as $fila) {
                 $validacion->deterioros()->create($fila);
             }
+
+            $modelo->update(['estado_reporte_id' => $estadoNuevoId]);
 
             return $validacion;
         });
@@ -122,7 +138,10 @@ class ValidacionController extends Controller
         );
 
         return response()->json([
-            'validacion' => $validacion->load(['deterioros.tipoDeterioro:id,codigo,nombre', 'deterioros.severidad:id,codigo,nombre,nivel']),
+            'validacion' => $validacion->refresh()->load([
+                'deterioros.tipoDeterioro:id,codigo,nombre',
+                'deterioros.severidad:id,codigo,nombre,nivel',
+            ]),
             'estado_reporte' => $modelo->estadoReporte,
         ], 201);
     }
@@ -153,6 +172,16 @@ class ValidacionController extends Controller
                 ->get(['severidad_id', 'grupo_condicion', 'parametro', 'valor_minimo', 'valor_maximo',
                     'minimo_inclusivo', 'maximo_inclusivo', 'descripcion']),
         ]);
+    }
+
+    /** Id del estado de reporte con el código indicado; falla con un mensaje claro si no existe. */
+    private function idEstado(string $codigo): int
+    {
+        $id = EstadoReporte::where('codigo', $codigo)->value('id');
+
+        abort_if($id === null, 500, "No existe el estado de reporte '{$codigo}' en el catálogo.");
+
+        return $id;
     }
 
     /**

@@ -1,8 +1,8 @@
 # =============================================================================
-# Observatorio de Malla Vial - Laravel
+# Observatorio de Malla Vial
 # =============================================================================
 
-# ---- Secretos y configuración local (nunca se versionan)
+# ---- Secretos y configuración local
 .env
 .env.*
 !.env.example
@@ -63,3 +63,45 @@
 Thumbs.db
 Homestead.json
 Homestead.yaml
+
+
+# Dependencias
+node_modules/
+
+# Compilados de Vite
+dist/
+dist-ssr/
+dist-archivo/
+*.local
+
+# Variables de entorno (se conserva la plantilla)
+.env
+.env.*
+!.env.example
+
+# Gestor de paquetes: el proyecto usa pnpm, el lockfile de npm sobra
+package-lock.json
+yarn.lock
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Caches de herramientas
+.vite/
+.eslintcache
+.stylelintcache
+coverage/
+*.tsbuildinfo
+
+# Editores y sistema operativo
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
