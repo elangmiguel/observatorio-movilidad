@@ -1,0 +1,3 @@
+permissions:
+  '@supabase/server':
+    skills: false

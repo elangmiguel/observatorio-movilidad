@@ -1362,7 +1362,9 @@ BEGIN
         COALESCE(NULLIF(NEW.raw_user_meta_data ->> 'nombres', ''), split_part(NEW.email, '@', 1)),
         COALESCE(NEW.raw_user_meta_data ->> 'apellidos', ''),
         NEW.email,
-        NEW.invited_at IS NOT NULL)
+	true 				-- activo desde el principio
+        -- NEW.invited_at IS NOT NULL	-- activo por invitacion
+    )
     ON CONFLICT (id) DO NOTHING;
 
     INSERT INTO usuarios_roles (usuario_id, rol_id)

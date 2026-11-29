@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Facades\Cache;
 
 class Usuario extends Authenticatable
 {
@@ -24,6 +25,12 @@ class Usuario extends Authenticatable
     const UPDATED_AT = 'actualizado_en';
     const DELETED_AT = 'eliminado_en';
 
+    /** Minutos que los roles y permisos del usuario permanecen en caché. */
+    private const MINUTOS_CACHE_ACCESO = 10;
+
+    /** Columnas cuyo cambio no invalida la caché (se actualizan con frecuencia y no afectan el acceso). */
+    private const CAMBIOS_SIN_EFECTO = ['ultimo_acceso_en', 'actualizado_en'];
+
     protected $fillable = [
         'tipo_documento_id',
         'numero_documento',
@@ -37,6 +44,13 @@ class Usuario extends Authenticatable
         'ultimo_acceso_en',
     ];
 
+    /**
+     * Roles y permisos calculados en esta petición, para no repetir la lectura.
+     *
+     * @var array{roles: list<string>, permisos: list<string>}|null
+     */
+    private ?array $acceso = null;
+
     protected function casts(): array
     {
         return [
@@ -47,6 +61,23 @@ class Usuario extends Authenticatable
             'eliminado_en' => 'datetime',
         ];
     }
+
+    protected static function booted(): void
+    {
+        // Al editar, dar de baja o restaurar al usuario, su caché deja de valer de inmediato.
+        static::saved(function (Usuario $usuario) {
+            $cambios = array_diff(array_keys($usuario->getChanges()), self::CAMBIOS_SIN_EFECTO);
+
+            if ($cambios !== []) {
+                static::olvidarCache($usuario->id);
+            }
+        });
+
+        static::deleted(fn (Usuario $usuario) => static::olvidarCache($usuario->id));
+        static::restored(fn (Usuario $usuario) => static::olvidarCache($usuario->id));
+    }
+
+    /* Relaciones */
 
     public function tipoDocumento(): BelongsTo
     {
@@ -105,21 +136,89 @@ class Usuario extends Authenticatable
         return $this->hasMany(Auditoria::class);
     }
 
+    /* Atributos */
+
     protected function nombreCompleto(): Attribute
     {
         return Attribute::get(fn () => trim($this->nombres . ' ' . $this->apellidos));
     }
 
+    /* Roles y permisos */
+
     public function tieneRol(string $codigo): bool
     {
-        return $this->roles()->where('roles.codigo', $codigo)->exists();
+        return in_array($codigo, $this->codigosRol(), true);
     }
 
     public function tienePermiso(string $codigo): bool
     {
-        return $this->roles()
-            ->where('roles.activo', true)
-            ->whereHas('permisos', fn ($query) => $query->where('permisos.codigo', $codigo))
-            ->exists();
+        return in_array($codigo, $this->codigosPermiso(), true);
+    }
+
+    /** Códigos de los roles vigentes (no revocados) del usuario. */
+    public function codigosRol(): array
+    {
+        return $this->acceso()['roles'];
+    }
+
+    /** Códigos de permiso que otorgan los roles vigentes y activos del usuario. */
+    public function codigosPermiso(): array
+    {
+        return $this->acceso()['permisos'];
+    }
+
+    /**
+     * Roles y permisos del usuario en una sola lectura, guardada en caché.
+     * Los roles cuentan aunque estén inactivos (como antes en tieneRol);
+     * los permisos solo los otorgan los roles activos (como antes en tienePermiso).
+     *
+     * @return array{roles: list<string>, permisos: list<string>}
+     */
+    private function acceso(): array
+    {
+        return $this->acceso ??= Cache::remember(
+            static::claveAcceso($this->id),
+            now()->addMinutes(self::MINUTOS_CACHE_ACCESO),
+            function () {
+                $roles = $this->roles()->with('permisos')->get();
+
+                return [
+                    'roles' => $roles->pluck('codigo')->unique()->values()->all(),
+                    'permisos' => $roles
+                        ->where('activo', true)
+                        ->flatMap(fn (Rol $rol) => $rol->permisos->pluck('codigo'))
+                        ->unique()
+                        ->values()
+                        ->all(),
+                ];
+            }
+        );
+    }
+
+    /* Caché */
+
+    /** Clave del perfil del usuario (lo usa SupabaseJwt). */
+    public static function claveCache(string $id): string
+    {
+        return "usuario.{$id}";
+    }
+
+    /** Clave de los roles y permisos; cambia de versión al invalidarlos todos. */
+    public static function claveAcceso(string $id): string
+    {
+        return 'acceso.v' . Cache::get('acceso.version', 1) . ".{$id}";
+    }
+
+    /** Invalida el perfil y los permisos en caché de un usuario. */
+    public static function olvidarCache(string $id): void
+    {
+        Cache::forget(static::claveCache($id));
+        Cache::forget(static::claveAcceso($id));
+    }
+
+    /** Invalida los roles y permisos en caché de todos los usuarios (cambios en roles o permisos). */
+    public static function invalidarPermisos(): void
+    {
+        Cache::forever('acceso.version', Cache::get('acceso.version', 1) + 1);
     }
 }

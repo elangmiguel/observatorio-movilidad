@@ -18,9 +18,15 @@ use UnexpectedValueException;
  * Autentica las peticiones con el token de acceso que emite Supabase Auth.
  * Verifica la firma, el emisor, la audiencia y la vigencia del JWT, y carga el
  * perfil del usuario en la tabla usuarios (cuyo id es el de la cuenta de Supabase).
+ *
+ * El perfil se guarda en caché unos minutos para no consultar la base en cada
+ * petición; el modelo Usuario la invalida al guardarse o darse de baja.
  */
 class SupabaseJwt
 {
+    /** Minutos que el perfil del usuario permanece en caché. */
+    private const MINUTOS_CACHE_USUARIO = 2;
+
     public function usuario(Request $request): ?Usuario
     {
         $token = $request->bearerToken();
@@ -32,13 +38,10 @@ class SupabaseJwt
         try {
             $claims = $this->verificar($token);
         } catch (Throwable $e) {
-            logger()
-                ->warning(
-                    'JWT rechazado',
-                    [
-                        'error' => $e::class . ': ' . $e->getMessage()
-                    ]
-                );
+            logger()->warning('JWT rechazado', [
+                'error' => $e::class . ': ' . $e->getMessage(),
+            ]);
+
             return null;
         }
 
@@ -48,11 +51,21 @@ class SupabaseJwt
         }
 
         // Las cuentas dadas de baja tienen borrado lógico y no se encuentran (401).
-        $usuario = Usuario::find($claims->sub);
+        // Un resultado nulo no queda en caché, así que una cuenta nueva se reconoce de inmediato.
+        // Se guardan solo las columnas (un arreglo), no el objeto: la caché de Laravel no
+        // deserializa clases que no estén permitidas en cache.serializable_classes.
+        $atributos = Cache::remember(
+            Usuario::claveCache($claims->sub),
+            now()->addMinutes(self::MINUTOS_CACHE_USUARIO),
+            fn () => Usuario::find($claims->sub)?->getAttributes()
+        );
 
-        if (! $usuario) {
+        if (! is_array($atributos)) {
             return null;
         }
+
+        // Reconstruye el modelo como si viniera de la base (existe y sin cambios pendientes).
+        $usuario = (new Usuario)->newFromBuilder($atributos);
 
         // Cuenta registrada por la propia persona que aún espera la aprobación de un administrador.
         if (! $usuario->activo) {

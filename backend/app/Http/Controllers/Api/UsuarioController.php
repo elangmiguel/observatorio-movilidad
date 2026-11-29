@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Permiso;
 use App\Models\Rol;
 use App\Models\Usuario;
 use App\Models\UsuarioRol;
@@ -18,20 +17,20 @@ use Illuminate\Validation\ValidationException;
 
 class UsuarioController extends Controller
 {
-    /** Perfil del usuario autenticado: sus roles vigentes y los permisos que de ellos se derivan. */
+    /**
+     * Perfil del usuario autenticado: sus roles vigentes y los permisos que de ellos se derivan.
+     * Roles y permisos salen de la caché del modelo, sin consultar la base en cada llamada.
+     */
     public function perfil(Request $request): JsonResponse
     {
         $usuario = $request->user();
 
-        $roles = $usuario->roles()->where('roles.activo', true)->get();
-        $permisos = Permiso::query()
-            ->whereHas('roles', fn ($q) => $q->whereIn('roles.id', $roles->pluck('id')))
-            ->orderBy('codigo')
-            ->pluck('codigo');
+        $permisos = $usuario->codigosPermiso();
+        sort($permisos);
 
         return response()->json([
             'usuario' => $usuario,
-            'roles' => $roles->pluck('codigo')->values(),
+            'roles' => $usuario->codigosRol(),
             'permisos' => $permisos,
         ]);
     }
@@ -124,6 +123,7 @@ class UsuarioController extends Controller
         return response()->json($usuario->load('roles:id,codigo,nombre'), 201);
     }
 
+    /** Los cambios de datos o de estado invalidan la caché del usuario desde el evento del modelo. */
     public function update(Request $request, string $id): JsonResponse
     {
         $usuario = Usuario::findOrFail($id);
@@ -151,7 +151,10 @@ class UsuarioController extends Controller
         return response()->json($usuario->refresh()->load('roles:id,codigo,nombre'));
     }
 
-    /** Da de baja al usuario: queda inactivo y con borrado lógico, conservando su historial. */
+    /**
+     * Da de baja al usuario: queda inactivo y con borrado lógico, conservando su historial.
+     * La baja invalida su caché desde el evento del modelo, así que el siguiente token se rechaza.
+     */
     public function destroy(Request $request, string $id): JsonResponse
     {
         $usuario = Usuario::findOrFail($id);
@@ -187,6 +190,8 @@ class UsuarioController extends Controller
     /**
      * Revoca los roles que ya no corresponden y asigna los nuevos. Un rol revocado
      * antes se reactiva sobre la misma fila, conservando la restricción de unicidad.
+     * Al terminar invalida la caché del usuario: la tabla usuarios_roles no dispara
+     * los eventos del modelo Usuario.
      */
     private function sincronizarRoles(Usuario $usuario, array $codigos, string $asignadoPor): void
     {
@@ -210,5 +215,7 @@ class UsuarioController extends Controller
                 }
             }
         });
+
+        Usuario::olvidarCache($usuario->id);
     }
 }

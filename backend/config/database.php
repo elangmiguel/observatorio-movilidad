@@ -99,7 +99,10 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => env('DB_SEARCH_PATH', 'malla_vial,extensions,public'),
-            'sslmode' => env('DB_SSLMODE', 'require'),
+	    'sslmode' => env('DB_SSLMODE', 'require'),
+	    'options' => extension_loaded('pdo_pgsql') ? [
+        	PDO::ATTR_EMULATE_PREPARES => true,   // 1 viaje por consulta en lugar de 2
+    	    ] : [],
         ],
 
         // Solo para migraciones y tareas de mantenimiento: rol postgres, el

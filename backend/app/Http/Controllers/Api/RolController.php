@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\Permiso;
 use App\Models\Rol;
+use App\Models\Usuario;
 use App\Services\Auditor;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -24,7 +25,11 @@ class RolController extends CatalogoController
         return $registro->load('permisos:id,codigo,nombre,modulo');
     }
 
-    /** Reemplaza el conjunto de permisos del rol por los códigos indicados. */
+    /**
+     * Reemplaza el conjunto de permisos del rol por los códigos indicados.
+     * La tabla roles_permisos no dispara eventos del modelo, así que se invalidan
+     * a mano los permisos en caché de todos los usuarios.
+     */
     public function sincronizarPermisos(Request $request, string $id): JsonResponse
     {
         $rol = Rol::findOrFail($id);
@@ -36,6 +41,8 @@ class RolController extends CatalogoController
 
         $antes = $rol->permisos()->pluck('permisos.codigo')->all();
         $rol->permisos()->sync(Permiso::whereIn('codigo', $datos['permisos'])->pluck('id'));
+
+        Usuario::invalidarPermisos();
 
         Auditor::registrar(
             $request, 'sincronizar_permisos', 'roles', $rol->id,
