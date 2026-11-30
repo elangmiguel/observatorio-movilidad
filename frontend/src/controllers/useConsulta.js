@@ -82,16 +82,75 @@ export function useCambiosSinGuardar(valor) {
   return () => { guardado.current = true; };
 }
 
-/** Catálogos usados en formularios y filtros (se piden una vez y se actualizan con los cambios). */
-export function useCatalogos() {
-  const tablas = ['tipos-dano', 'severidades', 'tipos-superficie', 'tipos-via', 'prioridades', 'tipos-intervencion', 'estados-reporte', 'estados-intervencion', 'comunas', 'barrios', 'roles'];
-  const [cat, setCat] = useState(null);
-  const cargar = useCallback(async () => {
-    const res = await Promise.all(tablas.map((t) => api.get(t)));
-    setCat(Object.fromEntries(tablas.map((t, i) => [t.replace(/-/g, '_'), res[i]])));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  useEffect(() => { cargar().catch(() => {}); }, [cargar]);
-  useEffect(() => almacen.suscribir(() => cargar().catch(() => {})), [cargar]);
+/*
+ * Catálogos compartidos por toda la aplicación.
+ * Se piden con una sola petición a /catalogos y el resultado se comparte entre
+ * todos los componentes que usan el hook: montar diez formularios no repite la
+ * petición, y si ya hay una en curso, se espera esa misma.
+ */
+let catalogosCache = null;
+let catalogosPeticion = null;
+const oyentesCatalogos = new Set();
+
+/** Nombres que usa el frontend y difieren de la ruta en el backend. */
+const ALIAS_CATALOGOS = {
+  tipos_dano: 'tipos_deterioro',
+};
+
+/** Convierte las claves del backend ("tipos-deterioro") al formato del frontend ("tipos_deterioro"). */
+function normalizarCatalogos(respuesta) {
+  const cat = Object.fromEntries(
+    Object.entries(respuesta).map(([clave, lista]) => [clave.replace(/-/g, '_'), lista]),
+  );
+  for (const [alias, original] of Object.entries(ALIAS_CATALOGOS)) {
+    cat[alias] = cat[original];
+  }
   return cat;
 }
+
+function pedirCatalogos() {
+  catalogosPeticion ??= api
+    .get('catalogos')
+    .then((respuesta) => {
+      catalogosCache = normalizarCatalogos(respuesta);
+      oyentesCatalogos.forEach((avisar) => avisar(catalogosCache));
+      return catalogosCache;
+    })
+    .finally(() => {
+      catalogosPeticion = null;
+    });
+  return catalogosPeticion;
+}
+
+/** Vuelve a pedir los catálogos (por ejemplo, después de editar uno en la administración). */
+export function recargarCatalogos() {
+  return pedirCatalogos();
+}
+
+/** Descarta los catálogos en memoria. Llamar al cerrar sesión. */
+export function olvidarCatalogos() {
+  catalogosCache = null;
+}
+
+/** Catálogos usados en formularios y filtros (se piden una vez y se actualizan con los cambios). */
+export function useCatalogos() {
+  const [cat, setCat] = useState(catalogosCache);
+
+  useEffect(() => {
+    oyentesCatalogos.add(setCat);
+    if (catalogosCache) {
+      setCat(catalogosCache);
+    } else {
+      pedirCatalogos().catch(() => {});
+    }
+    return () => oyentesCatalogos.delete(setCat);
+  }, []);
+
+  return cat;
+}
+
+// Cuando una acción guarda algo, los catálogos se vuelven a pedir una sola vez
+// para toda la aplicación (no una vez por componente montado).
+almacen.suscribir(() => {
+  if (catalogosCache) pedirCatalogos().catch(() => {});
+});
