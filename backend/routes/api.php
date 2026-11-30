@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuditoriaController;
 use App\Http\Controllers\Api\BarrioController;
 use App\Http\Controllers\Api\CampanaController;
+use App\Http\Controllers\Api\CatalogosController;
 use App\Http\Controllers\Api\ComunaController;
 use App\Http\Controllers\Api\CriterioGravedadController;
 use App\Http\Controllers\Api\DashboardController;
@@ -168,24 +169,9 @@ Route::middleware('auth:supabase')->group(function (){
         Route::put('usuarios/{id}/roles',   [UsuarioController::class, 'actualizarRoles']);
     });
 
-    $catalogos = [
-        'tipos-documento'       => TipoDocumentoController::class,
-        'tipos-deterioro'       => TipoDeterioroController::class,
-        'tipos-superficie'      => TipoSuperficieController::class,
-        'severidades'           => SeveridadController::class,
-        'prioridades'           => PrioridadController::class,
-        'tipos-intervencion'    => TipoIntervencionController::class,
-        'estados-reporte'       => EstadoReporteController::class,
-        'estados-intervencion'  => EstadoIntervencionController::class,
-        'criterios-gravedad'    => CriterioGravedadController::class,
-        'comunas'               => ComunaController::class,
-        'barrios'               => BarrioController::class,
-        'campanas'              => CampanaController::class,
-        'roles'                 => RolController::class,
-        'permisos'              => PermisoController::class,
-    ];
+    Route::get('catalogos'.                 CatalogosController::class);
 
-    foreach ($catalogos as $ruta => $controlador){
+    foreach (CatalogosController::CATALOGOS as $ruta => $controlador) {
         Route::apiResource($ruta, $controlador)
             ->parameters([$ruta => 'id'])
             ->only($controlador::ACCIONES);

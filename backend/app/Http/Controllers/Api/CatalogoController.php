@@ -82,6 +82,21 @@ abstract class CatalogoController extends Controller implements HasMiddleware
         ));
     }
 
+    /**
+     * Lista completa del catálogo, en el orden del listado (equivale a ?todos=1),
+     * servida desde la caché. La usa el endpoint agregado GET /catalogos.
+     */
+    public function todos(): array
+    {
+        $this->permitir('index');
+
+        return $this->recordar('todos', function () {
+            $modelo = static::MODELO;
+
+            return $modelo::query()->orderBy(static::ORDEN)->get()->toArray();
+        });
+    }
+
     public function show(string $id): JsonResponse
     {
         $this->permitir('show');
