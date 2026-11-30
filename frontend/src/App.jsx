@@ -1,4 +1,4 @@
-import { HashRouter } from 'react-router-dom';
+import { BrowserRouter } from 'react-router-dom';
 import { ProveedorSesion } from './controllers/useSesion.jsx';
 import { ProveedorAvisos } from './components/ui/ui.jsx';
 import AppRoutes from './routes/AppRoutes.jsx';
