@@ -333,7 +333,9 @@ const CATALOGO_BACKEND = {
 const CARGAS = {
   async catalogos() {
     const tablas = Object.keys(CATALOGO_BACKEND);
-    const res = await Promise.all(tablas.map((t) => http('GET', CATALOGO_BACKEND[t], { query: { todos: 1 } }).then(listaDe).catch(() => null)));
+    // Una sola petición: /catalogos devuelve todas las listas indexadas por su ruta.
+    const todos = await http('GET', 'catalogos').catch(() => ({}));
+    const res = tablas.map((t) => (todos[CATALOGO_BACKEND[t]] ? listaDe(todos[CATALOGO_BACKEND[t]]) : null));
     tablas.forEach((t, i) => { if (res[i]) db[t] = res[i].map((f) => ({ ...f, ...(t === 'comunas' ? { geometria: null } : {}) })); });
     // Las pestañas de la bandeja comparan códigos en minúscula y sin tildes ("en_revision", "rechazado"...).
     db.estados_reporte = db.estados_reporte.map((e) => ({ ...e, codigo: codigoCanonico(e.codigo ?? e.nombre) }));
