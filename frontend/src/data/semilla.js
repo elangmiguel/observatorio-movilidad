@@ -325,7 +325,7 @@ export function generarDatos(ahora = Date.now()) {
       punto_referencia: az.elegir(REFERENCIAS),
       comuna_id: comunaId,
       barrio_id: barrio.id,
-      tipo_dano_id: az.prob(0.7) ? id('tipos_dano', az.prob(0.8) ? b.tipo : az.ponderado(TIPOS_PESO)) : null,
+      tipo_dano_id: az.prob(0.7) ? id('tipos_deterioro', az.prob(0.8) ? b.tipo : az.ponderado(TIPOS_PESO)) : null,
       tipo_superficie_id: az.prob(0.6) ? id('tipos_superficie', superficie) : null,
       tipo_via_id: null,
       descripcion_ciudadano: az.prob(0.75) ? az.elegir(DESCRIPCIONES[b.tipo]) : null,
@@ -444,7 +444,7 @@ export function generarDatos(ahora = Date.now()) {
       const c = {
         id: az.uuid(),
         fotografia_id: foto.id,
-        tipo_dano_id: id('tipos_dano', tipoIa),
+        tipo_dano_id: id('tipos_deterioro', tipoIa),
         severidad_id: az.prob(0.95) ? id('severidades', sevIa) : null,
         confianza: redondear(acierta ? az.entre(0.72, 0.98) : az.entre(0.48, 0.79), 4),
         confianza_severidad: redondear(az.entre(0.55, 0.93), 4),
@@ -490,7 +490,7 @@ export function generarDatos(ahora = Date.now()) {
       // validación anterior reemplazada (revalidación)
       db.validaciones.push({
         id: az.uuid(), reporte_id: r.id, usuario_id: az.elegir(tecnicos).id, clasificacion_ia_id: v.ia?.id ?? null, decision: 'corregido',
-        tipo_dano_id: id('tipos_dano', v.tipo), severidad_id: id('severidades', v.sev === 'alta' ? 'media' : 'baja'), tipo_superficie_id: id('tipos_superficie', v.superficie),
+        tipo_dano_id: id('tipos_deterioro', v.tipo), severidad_id: id('severidades', v.sev === 'alta' ? 'media' : 'baja'), tipo_superficie_id: id('tipos_superficie', v.superficie),
         largo_cm: v.largo, ancho_cm: v.ancho, profundidad_cm: v.prof, area_cm2: redondear(v.largo * v.ancho, 2),
         coincide_con_ia: v.ia ? v.tipoIa === v.tipo : null, motivo_rechazo: null, observacion: 'Primera valoración; se revisó de nuevo en sitio.', es_vigente: false,
         validado_en: iso(validado - az.entre(4, 20) * HORA),
@@ -503,7 +503,7 @@ export function generarDatos(ahora = Date.now()) {
       usuario_id: tecnico.id,
       clasificacion_ia_id: v.ia?.id ?? null,
       decision,
-      tipo_dano_id: valida ? id('tipos_dano', v.tipo) : decision === 'duplicado' ? id('tipos_dano', v.tipo) : null,
+      tipo_dano_id: valida ? id('tipos_deterioro', v.tipo) : decision === 'duplicado' ? id('tipos_deterioro', v.tipo) : null,
       severidad_id: valida ? id('severidades', v.sev) : null,
       tipo_superficie_id: valida ? id('tipos_superficie', v.superficie) : null,
       largo_cm: valida ? v.largo : null,

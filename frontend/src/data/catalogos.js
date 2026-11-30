@@ -21,7 +21,7 @@ export const CATALOGOS = {
       ['pasaporte', 'Pasaporte'],
     ]),
   },
-  tipos_dano: {
+  tipos_deterioro: {
     titulo: 'Tipos de daño',
     descripcion: 'Clases de deterioro; son las mismas que predice el modelo de IA.',
     filas: cat([

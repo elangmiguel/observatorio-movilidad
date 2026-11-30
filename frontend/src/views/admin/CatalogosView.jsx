@@ -5,7 +5,7 @@ import { CATALOGOS } from '../../data/catalogos.js';
 import { Encabezado, Boton, Campo, PanelLateral, Chip, Cargando, ErrorCarga, Aviso, useAvisos, cx } from '../../components/ui/ui.jsx';
 import { modo } from '../../config.js';
 
-const RUTA = { tipos_documento: 'tipos-documento', tipos_dano: 'tipos-dano', tipos_superficie: 'tipos-superficie', tipos_via: 'tipos-via', severidades: 'severidades', estados_reporte: 'estados-reporte', prioridades: 'prioridades', tipos_intervencion: 'tipos-intervencion', estados_intervencion: 'estados-intervencion' };
+const RUTA = { tipos_documento: 'tipos-documento', tipos_deterioro: 'tipos-dano', tipos_superficie: 'tipos-superficie', tipos_via: 'tipos-via', severidades: 'severidades', estados_reporte: 'estados-reporte', prioridades: 'prioridades', tipos_intervencion: 'tipos-intervencion', estados_intervencion: 'estados-intervencion' };
 const CON_NIVEL = ['severidades', 'prioridades', 'tipos_via'];
 // Los estados los usa la lógica del sistema: se pueden renombrar pero no agregar ni desactivar.
 const DE_SISTEMA = ['estados_reporte', 'estados_intervencion'];
@@ -40,7 +40,7 @@ function PanelValor({ tabla, fila, alCerrar }) {
 }
 
 export default function CatalogosView() {
-  const [tabla, setTabla] = useState('tipos_dano');
+  const [tabla, setTabla] = useState('tipos_deterioro');
   const [panel, setPanel] = useState(null);
   const { datos, error, cargando } = useConsulta(RUTA[tabla]);
   const def = CATALOGOS[tabla];
@@ -59,7 +59,7 @@ export default function CatalogosView() {
             {!DE_SISTEMA.includes(tabla) && <Boton icono={Plus} onClick={() => setPanel('nuevo')}>Agregar valor</Boton>}
           </header>
           {modo.esReal && tabla === 'tipos_via' && <Aviso tono="aviso" className="m-4 mb-0" titulo="Solo en este navegador">El backend aún no tiene la tabla tipos_via. Estos valores sirven para el puntaje de priorización en esta página, pero no se guardan en el servidor.</Aviso>}
-          {modo.esReal && tabla === 'tipos_dano' && <p className="mx-4 mt-3 text-sm text-tinta-2">En el backend esta lista es <span className="num">tipos_deterioro</span> (con código INVÍAS y unidad de medida).</p>}
+          {modo.esReal && tabla === 'tipos_deterioro' && <p className="mx-4 mt-3 text-sm text-tinta-2">En el backend esta lista es <span className="num">tipos_deterioro</span> (con código INVÍAS y unidad de medida).</p>}
           {error ? <ErrorCarga error={error} /> : cargando ? <Cargando /> : (
             <div className="overflow-x-auto">
               <table className="tabla min-w-[640px]">

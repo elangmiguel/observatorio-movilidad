@@ -115,7 +115,7 @@ export default function ReportesView() {
             <input className="control pl-9" value={f.q} onChange={(e) => set('q', e.target.value)} placeholder="Código, vía, barrio o persona" aria-label="Buscar" />
           </div>
           <div className="min-w-[140px] flex-1"><Selector valor={f.barrio_id} onCambio={(v) => set('barrio_id', v)} vacio="Todos los barrios" opciones={barrios.map((b) => ({ valor: String(b.id), texto: b.nombre }))} aria-label="Barrio" /></div>
-          <div className="min-w-[150px] flex-1"><Selector valor={f.tipo_dano_id} onCambio={(v) => set('tipo_dano_id', v)} vacio="Todo tipo de daño" opciones={(cat?.tipos_dano || []).map((t) => ({ valor: String(t.id), texto: t.nombre }))} aria-label="Tipo de daño" /></div>
+          <div className="min-w-[150px] flex-1"><Selector valor={f.tipo_dano_id} onCambio={(v) => set('tipo_dano_id', v)} vacio="Todo tipo de daño" opciones={(cat?.tipos_deterioro || []).map((t) => ({ valor: String(t.id), texto: t.nombre }))} aria-label="Tipo de daño" /></div>
           <div className="min-w-[130px] flex-1"><Selector valor={f.severidad} onCambio={(v) => set('severidad', v)} vacio="Toda severidad" opciones={[{ valor: 'alta', texto: 'Alta' }, { valor: 'media', texto: 'Media' }, { valor: 'baja', texto: 'Baja' }, { valor: 'sin', texto: 'Sin clasificar' }]} aria-label="Severidad" /></div>
           <div className="w-[150px]"><input type="date" className="control" value={f.desde} onChange={(e) => set('desde', e.target.value)} aria-label="Capturado desde" title="Capturado desde" /></div>
           <div className="w-[150px]"><input type="date" className="control" value={f.hasta} onChange={(e) => set('hasta', e.target.value)} aria-label="Capturado hasta" title="Capturado hasta" /></div>

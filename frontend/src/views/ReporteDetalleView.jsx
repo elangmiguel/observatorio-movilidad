@@ -190,7 +190,7 @@ function FormValidacion({ r, cat, cercanos, alGuardar, inicial }) {
       {f.accion === 'aprobar' && (
         <>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Campo etiqueta="Tipo de daño" error={err.tipo_dano_id}>{(p) => <Selector {...p} valor={f.tipo_dano_id} onCambio={(v) => set('tipo_dano_id', v)} vacio="Elegir" opciones={opciones('tipos_dano')} />}</Campo>
+            <Campo etiqueta="Tipo de daño" error={err.tipo_dano_id}>{(p) => <Selector {...p} valor={f.tipo_dano_id} onCambio={(v) => set('tipo_dano_id', v)} vacio="Elegir" opciones={opciones('tipos_deterioro')} />}</Campo>
             <Campo etiqueta="Severidad" error={err.severidad_id}>{(p) => <Selector {...p} valor={f.severidad_id} onCambio={(v) => set('severidad_id', v)} vacio="Elegir" opciones={opciones('severidades')} />}</Campo>
             <Campo etiqueta="Superficie" opcional>{(p) => <Selector {...p} valor={f.tipo_superficie_id} onCambio={(v) => set('tipo_superficie_id', v)} vacio="Elegir" opciones={opciones('tipos_superficie')} />}</Campo>
             <Campo etiqueta="Tipo de vía" error={err.tipo_via_id}>{(p) => <Selector {...p} valor={f.tipo_via_id} onCambio={(v) => set('tipo_via_id', v)} vacio="Elegir" opciones={opciones('tipos_via')} />}</Campo>
@@ -276,7 +276,7 @@ function ResumenValidacion({ v, cat }) {
         {v.coincide_con_ia != null && <Chip tono={v.coincide_con_ia ? 'neutro' : 'aviso'} icono={Bot}>{v.coincide_con_ia ? 'Coincide con la IA' : 'La IA se equivocó de tipo'}</Chip>}
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
-        {v.tipo_dano_id && <Dato etiqueta="Tipo de daño">{n('tipos_dano', v.tipo_dano_id)}</Dato>}
+        {v.tipo_dano_id && <Dato etiqueta="Tipo de daño">{n('tipos_deterioro', v.tipo_dano_id)}</Dato>}
         {v.severidad_id && <Dato etiqueta="Severidad"><Severidad severidad={cat?.severidades.find((s) => s.id === v.severidad_id)} /></Dato>}
         {v.tipo_superficie_id && <Dato etiqueta="Superficie">{n('tipos_superficie', v.tipo_superficie_id)}</Dato>}
         {v.area_cm2 != null && <Dato etiqueta="Medidas">{numero(v.largo_cm, 1)} × {numero(v.ancho_cm, 1)} cm{v.profundidad_cm != null && `, ${numero(v.profundidad_cm, 1)} cm de profundidad`}</Dato>}
@@ -408,7 +408,7 @@ export default function ReporteDetalleView() {
           <Seccion titulo="Lo que reportó el ciudadano" icono={MessageSquareQuote}>
             {r.descripcion_ciudadano ? <blockquote className="border-l-4 border-demarcacion pl-3 text-md">“{r.descripcion_ciudadano}”</blockquote> : <p className="text-tinta-3">No escribió una descripción.</p>}
             <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-              <Dato etiqueta="Tipo que indicó">{cat?.tipos_dano.find((t) => t.id === r.tipo_dano_id)?.nombre ?? 'No indicó'}</Dato>
+              <Dato etiqueta="Tipo que indicó">{cat?.tipos_deterioro.find((t) => t.id === r.tipo_dano_id)?.nombre ?? 'No indicó'}</Dato>
               <Dato etiqueta="Formulario">{r.estado_completitud === 'completo' ? 'Completo' : <span className="font-semibold text-[#6b4800]">Incompleto</span>}</Dato>
               {r.reportante_detalle && <Dato etiqueta="Reportante">{r.reportante_detalle.nombres} {r.reportante_detalle.apellidos}<span className="block text-sm text-tinta-3">{r.reportante_detalle.reportes} reportes enviados</span></Dato>}
               {r.dispositivo && <Dato etiqueta="Celular">{r.dispositivo.modelo}<span className="block text-sm text-tinta-3">App {r.dispositivo.version_app}</span></Dato>}
@@ -423,7 +423,7 @@ export default function ReporteDetalleView() {
             ) : (
               <div className="space-y-3">
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-                  <Dato etiqueta="Tipo de daño">{cat?.tipos_dano.find((t) => t.id === ia.tipo_dano_id)?.nombre}</Dato>
+                  <Dato etiqueta="Tipo de daño">{cat?.tipos_deterioro.find((t) => t.id === ia.tipo_dano_id)?.nombre}</Dato>
                   <Dato etiqueta="Severidad"><Severidad severidad={cat?.severidades.find((s) => s.id === ia.severidad_id)} /></Dato>
                 </dl>
                 <Medidor valor={ia.confianza} umbral={r.umbral_ia} etiqueta="Confianza en el tipo" />

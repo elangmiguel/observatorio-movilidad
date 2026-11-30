@@ -21,7 +21,7 @@ const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 const idDe = (db, tabla, codigo) => db[tabla].find((f) => f.codigo === codigo)?.id;
 const codDe = (db, tabla, id) => db[tabla].find((f) => f.id === id)?.codigo;
 const CATALOGO_RUTA = {
-  'tipos-documento': 'tipos_documento', 'tipos-dano': 'tipos_dano', 'tipos-superficie': 'tipos_superficie', 'tipos-via': 'tipos_via',
+  'tipos-documento': 'tipos_documento', 'tipos-dano': 'tipos_deterioro', 'tipos-superficie': 'tipos_superficie', 'tipos-via': 'tipos_via',
   severidades: 'severidades', prioridades: 'prioridades', 'tipos-intervencion': 'tipos_intervencion', 'estados-reporte': 'estados_reporte',
   'estados-intervencion': 'estados_intervencion', comunas: 'comunas', barrios: 'barrios', roles: 'roles', permisos: 'permisos',
 };
@@ -678,7 +678,7 @@ ruta('DELETE', 'usuarios/:id', 'usuarios.gestionar', (ctx) => {
 // Sugerencia de gravedad a partir de las medidas (en el backend: criterios_gravedad, POST deterioros/sugerir-gravedad)
 ruta('POST', 'deterioros/sugerir-gravedad', 'reportes.validar', (ctx) => {
   const b = ctx.body;
-  const tipo = codDe(ctx.db, 'tipos_dano', Number(b.tipo_dano_id));
+  const tipo = codDe(ctx.db, 'tipos_deterioro', Number(b.tipo_dano_id));
   const prof = Number(b.profundidad_cm) * 10 || null, ancho = Number(b.ancho_cm) * 10 || null;
   const area = Number(b.largo_cm) && Number(b.ancho_cm) ? (Number(b.largo_cm) * Number(b.ancho_cm)) / 10000 : null;
   let nivel = null, criterio = null;
@@ -743,11 +743,11 @@ ruta('GET', 'informes/resumen', (ctx) => ctx.puede('dashboard.ver'), (ctx) => {
   const viaDe = (t) => { const m = String(t || '').match(/^(calle|carrera|avenida|diagonal|transversal|av\.?|cl\.?|cra\.?|kr\.?)\s*([0-9]+[a-z]?)/i); return m ? `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()} ${m[2].toUpperCase()}` : null; };
   const vias = Object.entries(vigentes.reduce((m, c) => { const v = viaDe(c.via_sector); if (v) { m[v] = m[v] || { total: 0, alta: 0 }; m[v].total++; if (c.severidad?.codigo === 'alta') m[v].alta++; } return m; }, {}))
     .map(([via, x]) => ({ via, ...x })).sort((a, b) => b.total - a.total || b.alta - a.alta).slice(0, 8);
-  const tipos = ctx.db.tipos_dano.map((t) => ({ tipo: t.nombre, total: vigentes.filter((c) => c.tipo_dano_id_efectivo === t.id).length })).filter((x) => x.total).sort((a, b) => b.total - a.total);
+  const tipos = ctx.db.tipos_deterioro.map((t) => ({ tipo: t.nombre, total: vigentes.filter((c) => c.tipo_dano_id_efectivo === t.id).length })).filter((x) => x.total).sort((a, b) => b.total - a.total);
   const meses = Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (5 - i)); return d.toISOString().slice(0, 7); });
   const porMes = meses.map((m) => ({ mes: m, total: lista.filter((c) => String(c.recibido_en || '').slice(0, 7) === m).length }));
   const validadas = ctx.db.validaciones.filter((v) => v.es_vigente && v.coincide_con_ia != null);
-  const iaPorTipo = ctx.db.tipos_dano.map((t) => {
+  const iaPorTipo = ctx.db.tipos_deterioro.map((t) => {
     const de = validadas.filter((v) => v.tipo_dano_id === t.id);
     return { tipo: t.nombre, total: de.length, aciertos: de.filter((v) => v.coincide_con_ia).length };
   }).filter((x) => x.total);

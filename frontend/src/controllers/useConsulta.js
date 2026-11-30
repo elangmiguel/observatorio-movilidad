@@ -92,20 +92,11 @@ let catalogosCache = null;
 let catalogosPeticion = null;
 const oyentesCatalogos = new Set();
 
-/** Nombres que usa el frontend y difieren de la ruta en el backend. */
-const ALIAS_CATALOGOS = {
-  tipos_dano: 'tipos_deterioro',
-};
-
 /** Convierte las claves del backend ("tipos-deterioro") al formato del frontend ("tipos_deterioro"). */
 function normalizarCatalogos(respuesta) {
-  const cat = Object.fromEntries(
+  return Object.fromEntries(
     Object.entries(respuesta).map(([clave, lista]) => [clave.replace(/-/g, '_'), lista]),
   );
-  for (const [alias, original] of Object.entries(ALIAS_CATALOGOS)) {
-    cat[alias] = cat[original];
-  }
-  return cat;
 }
 
 function pedirCatalogos() {

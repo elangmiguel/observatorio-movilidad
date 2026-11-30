@@ -17,7 +17,7 @@ const PARAMETROS_BASE = [
 export function baseVacia() {
   const guardados = leerLocal(LOCAL.parametros, {});
   return {
-    roles: [], permisos: [], permisos_rol: [], tipos_documento: [], tipos_dano: [], tipos_superficie: [], severidades: [], prioridades: [],
+    roles: [], permisos: [], permisos_rol: [], tipos_documento: [], tipos_deterioro: [], tipos_superficie: [], severidades: [], prioridades: [],
     tipos_intervencion: [], estados_reporte: [], estados_intervencion: [], comunas: [], barrios: [],
     tipos_via: CATALOGOS.tipos_via.filas.map((f) => ({ ...f, _local: true })),
     parametros_sistema: PARAMETROS_BASE.map((p) => ({ ...p, ...(guardados[p.codigo] || {}) })),

@@ -325,7 +325,7 @@ function historialDe(r) {
 const puede = (p) => !!perfil?.permisos.has(p);
 
 const CATALOGO_BACKEND = {
-  tipos_dano: 'tipos-deterioro', severidades: 'severidades', prioridades: 'prioridades', tipos_superficie: 'tipos-superficie',
+  tipos_deterioro: 'tipos-deterioro', severidades: 'severidades', prioridades: 'prioridades', tipos_superficie: 'tipos-superficie',
   tipos_intervencion: 'tipos-intervencion', estados_reporte: 'estados-reporte', estados_intervencion: 'estados-intervencion',
   tipos_documento: 'tipos-documento', comunas: 'comunas', barrios: 'barrios', roles: 'roles', permisos: 'permisos',
 };
