@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -21,6 +22,11 @@ use Illuminate\Validation\ValidationException;
  * Cada subclase declara únicamente su modelo, sus reglas de validación y,
  * si difiere del valor por defecto, el permiso de escritura. La lectura solo
  * exige autenticación, porque los formularios de toda la aplicación la usan.
+ *
+ * Las lecturas (index y show) se guardan en caché porque los catálogos cambian
+ * muy poco y la base está lejos. Cada escritura invalida la caché del catálogo
+ * cambiando su número de versión, lo que descarta a la vez todas las variantes
+ * guardadas (filtros, búsquedas y páginas).
  */
 abstract class CatalogoController extends Controller implements HasMiddleware
 {
@@ -42,6 +48,13 @@ abstract class CatalogoController extends Controller implements HasMiddleware
     /** Columnas que se pueden filtrar por igualdad desde la URL (?campo=valor). */
     protected const FILTROS = [];
 
+    /**
+     * Minutos que una lectura permanece en caché. Las escrituras por la API la
+     * invalidan al instante; este plazo solo cubre cambios hechos directamente
+     * en la base (scripts SQL, seeders). 0 desactiva la caché del catálogo.
+     */
+    protected const MINUTOS_CACHE = 60;
+
     /** Acciones disponibles; las rutas se registran solo para estas. */
     public const ACCIONES = ['index', 'show', 'store', 'update', 'destroy'];
 
@@ -59,38 +72,25 @@ abstract class CatalogoController extends Controller implements HasMiddleware
     {
         $this->permitir('index');
 
-        $modelo = static::MODELO;
-        $consulta = $modelo::query()->orderBy(static::ORDEN);
+        // La clave incluye todos los parámetros de la URL (filtros, búsqueda, página, tamaño).
+        $parametros = $request->query();
+        ksort($parametros);
 
-        foreach (static::FILTROS as $campo) {
-            if ($request->filled($campo)) {
-                $consulta->where($campo, $request->input($campo));
-            }
-        }
-
-        if (static::CAMPO_ACTIVO !== null && $request->filled('activo')) {
-            $consulta->where(static::CAMPO_ACTIVO, $request->boolean('activo'));
-        }
-
-        if (static::CAMPO_BUSQUEDA !== null && $request->filled('buscar')) {
-            $texto = addcslashes((string) $request->input('buscar'), '%_\\');
-            $consulta->where(static::CAMPO_BUSQUEDA, 'ilike', "%{$texto}%");
-        }
-
-        if ($request->boolean('todos')) {
-            return response()->json($consulta->get());
-        }
-
-        $porPagina = min(max($request->integer('por_pagina', 25), 1), 100);
-
-        return response()->json($consulta->paginate($porPagina));
+        return response()->json($this->recordar(
+            'index.' . md5(json_encode($parametros)),
+            fn () => $this->listar($request)
+        ));
     }
 
     public function show(string $id): JsonResponse
     {
         $this->permitir('show');
 
-        return response()->json($this->alMostrar($this->buscar($id)));
+        // Un id inexistente lanza 404 dentro de la función y no queda en caché.
+        return response()->json($this->recordar(
+            'show.' . $id,
+            fn () => $this->alMostrar($this->buscar($id))->toArray()
+        ));
     }
 
     public function store(Request $request): JsonResponse
@@ -100,6 +100,7 @@ abstract class CatalogoController extends Controller implements HasMiddleware
         $modelo = static::MODELO;
         $datos = $this->prepararDatos($request->validate($this->reglas()), null);
         $registro = $modelo::create($datos)->refresh();
+        $this->invalidarCache();
 
         Auditor::registrar($request, 'crear', $registro->getTable(), $registro->getKey(), null, $registro->toArray());
 
@@ -121,6 +122,7 @@ abstract class CatalogoController extends Controller implements HasMiddleware
         $antes = $registro->toArray();
         $registro->update($this->prepararDatos($request->validate($reglas), $registro));
         $registro->refresh();
+        $this->invalidarCache();
 
         Auditor::registrar($request, 'actualizar', $registro->getTable(), $registro->getKey(), $antes, $registro->toArray());
 
@@ -137,12 +139,14 @@ abstract class CatalogoController extends Controller implements HasMiddleware
         // Con baja lógica el valor sigue disponible en los datos históricos.
         if (static::CAMPO_ACTIVO !== null) {
             $registro->update([static::CAMPO_ACTIVO => false]);
+            $this->invalidarCache();
             Auditor::registrar($request, 'desactivar', $registro->getTable(), $registro->getKey(), $antes, $registro->refresh()->toArray());
 
             return response()->json($registro);
         }
 
         $registro->delete();
+        $this->invalidarCache();
         Auditor::registrar($request, 'eliminar', $registro->getTable(), $registro->getKey(), $antes, null);
 
         return response()->json(null, 204);
@@ -203,6 +207,74 @@ abstract class CatalogoController extends Controller implements HasMiddleware
         return $registro;
     }
 
+    /**
+     * Descarta todas las lecturas en caché del catálogo. Las subclases la llaman
+     * cuando modifican datos fuera de store/update/destroy (por ejemplo, tablas intermedias).
+     */
+    protected function invalidarCache(): void
+    {
+        $clave = $this->claveVersion();
+
+        Cache::forever($clave, Cache::get($clave, 1) + 1);
+    }
+
+    /** Resultado del listado como arreglo (lista completa o página), listo para guardar en caché. */
+    private function listar(Request $request): array
+    {
+        $modelo = static::MODELO;
+        $consulta = $modelo::query()->orderBy(static::ORDEN);
+
+        foreach (static::FILTROS as $campo) {
+            if ($request->filled($campo)) {
+                $consulta->where($campo, $request->input($campo));
+            }
+        }
+
+        if (static::CAMPO_ACTIVO !== null && $request->filled('activo')) {
+            $consulta->where(static::CAMPO_ACTIVO, $request->boolean('activo'));
+        }
+
+        if (static::CAMPO_BUSQUEDA !== null && $request->filled('buscar')) {
+            $texto = addcslashes((string) $request->input('buscar'), '%_\\');
+            $consulta->where(static::CAMPO_BUSQUEDA, 'ilike', "%{$texto}%");
+        }
+
+        if ($request->boolean('todos')) {
+            return $consulta->get()->toArray();
+        }
+
+        $porPagina = min(max($request->integer('por_pagina', 25), 1), 100);
+
+        return $consulta->paginate($porPagina)->toArray();
+    }
+
+    /**
+     * Lee de la caché o ejecuta la consulta y guarda el resultado. Se guardan
+     * arreglos, no modelos: la caché no deserializa objetos (cache.serializable_classes).
+     */
+    private function recordar(string $sufijo, callable $consulta): array
+    {
+        if (static::MINUTOS_CACHE <= 0) {
+            return $consulta();
+        }
+
+        $clave = 'catalogo.' . $this->tabla() . '.v' . Cache::get($this->claveVersion(), 1) . '.' . $sufijo;
+
+        return Cache::remember($clave, now()->addMinutes(static::MINUTOS_CACHE), $consulta);
+    }
+
+    private function claveVersion(): string
+    {
+        return 'catalogo.' . $this->tabla() . '.version';
+    }
+
+    private function tabla(): string
+    {
+        $modelo = static::MODELO;
+
+        return (new $modelo)->getTable();
+    }
+
     private function buscar(string $id): Model
     {
         $modelo = static::MODELO;
@@ -219,4 +291,3 @@ abstract class CatalogoController extends Controller implements HasMiddleware
         );
     }
 }
-

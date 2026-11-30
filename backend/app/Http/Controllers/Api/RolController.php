@@ -43,6 +43,7 @@ class RolController extends CatalogoController
         $rol->permisos()->sync(Permiso::whereIn('codigo', $datos['permisos'])->pluck('id'));
 
         Usuario::invalidarPermisos();
+        $this->invalidarCache();   // la consulta del rol incluye sus permisos
 
         Auditor::registrar(
             $request, 'sincronizar_permisos', 'roles', $rol->id,
@@ -52,4 +53,3 @@ class RolController extends CatalogoController
         return response()->json($this->alMostrar($rol));
     }
 }
-
