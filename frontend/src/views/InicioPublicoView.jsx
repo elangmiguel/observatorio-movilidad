@@ -7,7 +7,7 @@ import { Marca, Logos } from './LoginView.jsx';
 
 // Página pública (sin sesión). Los indicadores salen de GET /api/publico/resumen, que solo devuelve conteos agregados.
 const API_BASE = import.meta.env.VITE_API_URL ?? '';
-const URL_INDICADORES = `${API_BASE}/api/publico/resumen`;
+const URL_INDICADORES = `${API_BASE}/publico/resumen`;
 
 const ENLACES = [
   ['#proyecto', 'El proyecto'],

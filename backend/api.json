@@ -6,7 +6,7 @@
     },
     "servers": [
         {
-            "url": "http://68.211.72.129/api"
+            "url": "https://68.211.72.129/api"
         }
     ],
     "security": [
@@ -17,6 +17,7 @@
     "paths": {
         "/": {
             "get": {
+                "operationId": "_0",
                 "responses": {
                     "200": {
                         "description": "",
@@ -53,6 +54,19 @@
                                 }
                             }
                         }
+                    }
+                }
+            }
+        },
+        "/catalogosApp\\Http\\Controllers\\Api\\CatalogosController": {
+            "get": {
+                "operationId": "_36",
+                "responses": {
+                    "200": {
+                        "description": ""
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             }
@@ -241,86 +255,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "anyOf": [
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "current_page": {
-                                                    "type": "integer"
-                                                },
-                                                "data": {
-                                                    "type": "string"
-                                                },
-                                                "first_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "from": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "last_page": {
-                                                    "type": "string"
-                                                },
-                                                "last_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "links": {
-                                                    "type": "object",
-                                                    "additionalProperties": {}
-                                                },
-                                                "next_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "path": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "per_page": {
-                                                    "type": "integer"
-                                                },
-                                                "prev_page_url": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "to": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "total": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "current_page",
-                                                "data",
-                                                "first_page_url",
-                                                "from",
-                                                "last_page",
-                                                "last_page_url",
-                                                "links",
-                                                "next_page_url",
-                                                "path",
-                                                "per_page",
-                                                "prev_page_url",
-                                                "to",
-                                                "total"
-                                            ]
-                                        },
-                                        {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "string"
-                                            }
-                                        }
-                                    ]
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -429,7 +365,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Barrio"
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -520,86 +457,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "anyOf": [
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "current_page": {
-                                                    "type": "integer"
-                                                },
-                                                "data": {
-                                                    "type": "string"
-                                                },
-                                                "first_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "from": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "last_page": {
-                                                    "type": "string"
-                                                },
-                                                "last_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "links": {
-                                                    "type": "object",
-                                                    "additionalProperties": {}
-                                                },
-                                                "next_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "path": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "per_page": {
-                                                    "type": "integer"
-                                                },
-                                                "prev_page_url": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "to": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "total": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "current_page",
-                                                "data",
-                                                "first_page_url",
-                                                "from",
-                                                "last_page",
-                                                "last_page_url",
-                                                "links",
-                                                "next_page_url",
-                                                "path",
-                                                "per_page",
-                                                "prev_page_url",
-                                                "to",
-                                                "total"
-                                            ]
-                                        },
-                                        {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "string"
-                                            }
-                                        }
-                                    ]
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -696,7 +555,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Campana"
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -787,86 +647,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "anyOf": [
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "current_page": {
-                                                    "type": "integer"
-                                                },
-                                                "data": {
-                                                    "type": "string"
-                                                },
-                                                "first_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "from": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "last_page": {
-                                                    "type": "string"
-                                                },
-                                                "last_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "links": {
-                                                    "type": "object",
-                                                    "additionalProperties": {}
-                                                },
-                                                "next_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "path": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "per_page": {
-                                                    "type": "integer"
-                                                },
-                                                "prev_page_url": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "to": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "total": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "current_page",
-                                                "data",
-                                                "first_page_url",
-                                                "from",
-                                                "last_page",
-                                                "last_page_url",
-                                                "links",
-                                                "next_page_url",
-                                                "path",
-                                                "per_page",
-                                                "prev_page_url",
-                                                "to",
-                                                "total"
-                                            ]
-                                        },
-                                        {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "string"
-                                            }
-                                        }
-                                    ]
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -969,7 +751,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Comuna"
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -1060,86 +843,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "anyOf": [
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "current_page": {
-                                                    "type": "integer"
-                                                },
-                                                "data": {
-                                                    "type": "string"
-                                                },
-                                                "first_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "from": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "last_page": {
-                                                    "type": "string"
-                                                },
-                                                "last_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "links": {
-                                                    "type": "object",
-                                                    "additionalProperties": {}
-                                                },
-                                                "next_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "path": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "per_page": {
-                                                    "type": "integer"
-                                                },
-                                                "prev_page_url": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "to": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "total": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "current_page",
-                                                "data",
-                                                "first_page_url",
-                                                "from",
-                                                "last_page",
-                                                "last_page_url",
-                                                "links",
-                                                "next_page_url",
-                                                "path",
-                                                "per_page",
-                                                "prev_page_url",
-                                                "to",
-                                                "total"
-                                            ]
-                                        },
-                                        {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "string"
-                                            }
-                                        }
-                                    ]
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -1258,7 +963,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/CriterioGravedad"
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -1484,86 +1190,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "anyOf": [
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "current_page": {
-                                                    "type": "integer"
-                                                },
-                                                "data": {
-                                                    "type": "string"
-                                                },
-                                                "first_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "from": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "last_page": {
-                                                    "type": "string"
-                                                },
-                                                "last_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "links": {
-                                                    "type": "object",
-                                                    "additionalProperties": {}
-                                                },
-                                                "next_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "path": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "per_page": {
-                                                    "type": "integer"
-                                                },
-                                                "prev_page_url": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "to": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "total": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "current_page",
-                                                "data",
-                                                "first_page_url",
-                                                "from",
-                                                "last_page",
-                                                "last_page_url",
-                                                "links",
-                                                "next_page_url",
-                                                "path",
-                                                "per_page",
-                                                "prev_page_url",
-                                                "to",
-                                                "total"
-                                            ]
-                                        },
-                                        {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "string"
-                                            }
-                                        }
-                                    ]
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -1596,7 +1224,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/EstadoIntervencion"
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -1653,86 +1282,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "anyOf": [
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "current_page": {
-                                                    "type": "integer"
-                                                },
-                                                "data": {
-                                                    "type": "string"
-                                                },
-                                                "first_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "from": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "last_page": {
-                                                    "type": "string"
-                                                },
-                                                "last_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "links": {
-                                                    "type": "object",
-                                                    "additionalProperties": {}
-                                                },
-                                                "next_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "path": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "per_page": {
-                                                    "type": "integer"
-                                                },
-                                                "prev_page_url": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "to": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "total": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "current_page",
-                                                "data",
-                                                "first_page_url",
-                                                "from",
-                                                "last_page",
-                                                "last_page_url",
-                                                "links",
-                                                "next_page_url",
-                                                "path",
-                                                "per_page",
-                                                "prev_page_url",
-                                                "to",
-                                                "total"
-                                            ]
-                                        },
-                                        {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "string"
-                                            }
-                                        }
-                                    ]
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -1765,7 +1316,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/EstadoReporte"
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -2706,86 +2258,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "anyOf": [
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "current_page": {
-                                                    "type": "integer"
-                                                },
-                                                "data": {
-                                                    "type": "string"
-                                                },
-                                                "first_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "from": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "last_page": {
-                                                    "type": "string"
-                                                },
-                                                "last_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "links": {
-                                                    "type": "object",
-                                                    "additionalProperties": {}
-                                                },
-                                                "next_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "path": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "per_page": {
-                                                    "type": "integer"
-                                                },
-                                                "prev_page_url": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "to": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "total": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "current_page",
-                                                "data",
-                                                "first_page_url",
-                                                "from",
-                                                "last_page",
-                                                "last_page_url",
-                                                "links",
-                                                "next_page_url",
-                                                "path",
-                                                "per_page",
-                                                "prev_page_url",
-                                                "to",
-                                                "total"
-                                            ]
-                                        },
-                                        {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "string"
-                                            }
-                                        }
-                                    ]
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -2878,7 +2352,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Permiso"
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -2935,86 +2410,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "anyOf": [
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "current_page": {
-                                                    "type": "integer"
-                                                },
-                                                "data": {
-                                                    "type": "string"
-                                                },
-                                                "first_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "from": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "last_page": {
-                                                    "type": "string"
-                                                },
-                                                "last_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "links": {
-                                                    "type": "object",
-                                                    "additionalProperties": {}
-                                                },
-                                                "next_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "path": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "per_page": {
-                                                    "type": "integer"
-                                                },
-                                                "prev_page_url": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "to": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "total": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "current_page",
-                                                "data",
-                                                "first_page_url",
-                                                "from",
-                                                "last_page",
-                                                "last_page_url",
-                                                "links",
-                                                "next_page_url",
-                                                "path",
-                                                "per_page",
-                                                "prev_page_url",
-                                                "to",
-                                                "total"
-                                            ]
-                                        },
-                                        {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "string"
-                                            }
-                                        }
-                                    ]
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -3111,7 +2508,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Prioridad"
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -3801,86 +3199,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "anyOf": [
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "current_page": {
-                                                    "type": "integer"
-                                                },
-                                                "data": {
-                                                    "type": "string"
-                                                },
-                                                "first_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "from": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "last_page": {
-                                                    "type": "string"
-                                                },
-                                                "last_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "links": {
-                                                    "type": "object",
-                                                    "additionalProperties": {}
-                                                },
-                                                "next_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "path": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "per_page": {
-                                                    "type": "integer"
-                                                },
-                                                "prev_page_url": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "to": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "total": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "current_page",
-                                                "data",
-                                                "first_page_url",
-                                                "from",
-                                                "last_page",
-                                                "last_page_url",
-                                                "links",
-                                                "next_page_url",
-                                                "path",
-                                                "per_page",
-                                                "prev_page_url",
-                                                "to",
-                                                "total"
-                                            ]
-                                        },
-                                        {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "string"
-                                            }
-                                        }
-                                    ]
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -3971,7 +3291,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object"
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -4053,7 +3374,7 @@
         "/roles/{id}/permisos": {
             "put": {
                 "operationId": "rol.sincronizarPermisos",
-                "summary": "Reemplaza el conjunto de permisos del rol por los c\u00f3digos indicados",
+                "summary": "Reemplaza el conjunto de permisos del rol por los c\u00f3digos indicados.\nLa tabla roles_permisos no dispara eventos del modelo, as\u00ed que se invalidan\na mano los permisos en cach\u00e9 de todos los usuarios",
                 "tags": [
                     "Rol"
                 ],
@@ -4120,86 +3441,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "anyOf": [
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "current_page": {
-                                                    "type": "integer"
-                                                },
-                                                "data": {
-                                                    "type": "string"
-                                                },
-                                                "first_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "from": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "last_page": {
-                                                    "type": "string"
-                                                },
-                                                "last_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "links": {
-                                                    "type": "object",
-                                                    "additionalProperties": {}
-                                                },
-                                                "next_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "path": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "per_page": {
-                                                    "type": "integer"
-                                                },
-                                                "prev_page_url": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "to": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "total": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "current_page",
-                                                "data",
-                                                "first_page_url",
-                                                "from",
-                                                "last_page",
-                                                "last_page_url",
-                                                "links",
-                                                "next_page_url",
-                                                "path",
-                                                "per_page",
-                                                "prev_page_url",
-                                                "to",
-                                                "total"
-                                            ]
-                                        },
-                                        {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "string"
-                                            }
-                                        }
-                                    ]
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -4296,7 +3539,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/Severidad"
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -4564,86 +3808,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "anyOf": [
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "current_page": {
-                                                    "type": "integer"
-                                                },
-                                                "data": {
-                                                    "type": "string"
-                                                },
-                                                "first_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "from": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "last_page": {
-                                                    "type": "string"
-                                                },
-                                                "last_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "links": {
-                                                    "type": "object",
-                                                    "additionalProperties": {}
-                                                },
-                                                "next_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "path": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "per_page": {
-                                                    "type": "integer"
-                                                },
-                                                "prev_page_url": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "to": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "total": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "current_page",
-                                                "data",
-                                                "first_page_url",
-                                                "from",
-                                                "last_page",
-                                                "last_page_url",
-                                                "links",
-                                                "next_page_url",
-                                                "path",
-                                                "per_page",
-                                                "prev_page_url",
-                                                "to",
-                                                "total"
-                                            ]
-                                        },
-                                        {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "string"
-                                            }
-                                        }
-                                    ]
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -4770,7 +3936,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/TipoDeterioro"
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -4855,110 +4022,14 @@
                 "tags": [
                     "TipoDocumento"
                 ],
-                "parameters": [
-                    {
-                        "name": "activo",
-                        "in": "query",
-                        "schema": {
-                            "type": "boolean",
-                            "default": false
-                        }
-                    },
-                    {
-                        "name": "por_pagina",
-                        "in": "query",
-                        "schema": {
-                            "type": "integer",
-                            "default": 25
-                        }
-                    }
-                ],
                 "responses": {
                     "200": {
                         "description": "",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "anyOf": [
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "current_page": {
-                                                    "type": "integer"
-                                                },
-                                                "data": {
-                                                    "type": "string"
-                                                },
-                                                "first_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "from": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "last_page": {
-                                                    "type": "string"
-                                                },
-                                                "last_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "links": {
-                                                    "type": "object",
-                                                    "additionalProperties": {}
-                                                },
-                                                "next_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "path": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "per_page": {
-                                                    "type": "integer"
-                                                },
-                                                "prev_page_url": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "to": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "total": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "current_page",
-                                                "data",
-                                                "first_page_url",
-                                                "from",
-                                                "last_page",
-                                                "last_page_url",
-                                                "links",
-                                                "next_page_url",
-                                                "path",
-                                                "per_page",
-                                                "prev_page_url",
-                                                "to",
-                                                "total"
-                                            ]
-                                        },
-                                        {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "string"
-                                            }
-                                        }
-                                    ]
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -5049,7 +4120,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/TipoDocumento"
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -5140,86 +4212,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "anyOf": [
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "current_page": {
-                                                    "type": "integer"
-                                                },
-                                                "data": {
-                                                    "type": "string"
-                                                },
-                                                "first_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "from": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "last_page": {
-                                                    "type": "string"
-                                                },
-                                                "last_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "links": {
-                                                    "type": "object",
-                                                    "additionalProperties": {}
-                                                },
-                                                "next_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "path": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "per_page": {
-                                                    "type": "integer"
-                                                },
-                                                "prev_page_url": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "to": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "total": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "current_page",
-                                                "data",
-                                                "first_page_url",
-                                                "from",
-                                                "last_page",
-                                                "last_page_url",
-                                                "links",
-                                                "next_page_url",
-                                                "path",
-                                                "per_page",
-                                                "prev_page_url",
-                                                "to",
-                                                "total"
-                                            ]
-                                        },
-                                        {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "string"
-                                            }
-                                        }
-                                    ]
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -5310,7 +4304,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/TipoIntervencion"
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -5401,86 +4396,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "anyOf": [
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "current_page": {
-                                                    "type": "integer"
-                                                },
-                                                "data": {
-                                                    "type": "string"
-                                                },
-                                                "first_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "from": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "last_page": {
-                                                    "type": "string"
-                                                },
-                                                "last_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "links": {
-                                                    "type": "object",
-                                                    "additionalProperties": {}
-                                                },
-                                                "next_page_url": {
-                                                    "type": "string"
-                                                },
-                                                "path": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "per_page": {
-                                                    "type": "integer"
-                                                },
-                                                "prev_page_url": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "to": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "total": {
-                                                    "type": "string"
-                                                }
-                                            },
-                                            "required": [
-                                                "current_page",
-                                                "data",
-                                                "first_page_url",
-                                                "from",
-                                                "last_page",
-                                                "last_page_url",
-                                                "links",
-                                                "next_page_url",
-                                                "path",
-                                                "per_page",
-                                                "prev_page_url",
-                                                "to",
-                                                "total"
-                                            ]
-                                        },
-                                        {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "string"
-                                            }
-                                        }
-                                    ]
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -5571,7 +4488,8 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/TipoSuperficie"
+                                    "type": "array",
+                                    "items": {}
                                 }
                             }
                         }
@@ -5653,7 +4571,7 @@
         "/me": {
             "get": {
                 "operationId": "usuario.perfil",
-                "summary": "Perfil del usuario autenticado: sus roles vigentes y los permisos que de ellos se derivan",
+                "summary": "Perfil del usuario autenticado: sus roles vigentes y los permisos que de ellos se derivan.\nRoles y permisos salen de la cach\u00e9 del modelo, sin consultar la base en cada llamada",
                 "tags": [
                     "Usuario"
                 ],
@@ -5672,8 +4590,7 @@
                                             "type": "string"
                                         },
                                         "permisos": {
-                                            "type": "array",
-                                            "items": {}
+                                            "type": "string"
                                         }
                                     },
                                     "required": [
@@ -5942,6 +4859,7 @@
             },
             "put": {
                 "operationId": "usuarios.update",
+                "summary": "Los cambios de datos o de estado invalidan la cach\u00e9 del usuario desde el evento del modelo",
                 "tags": [
                     "Usuario"
                 ],
@@ -6019,7 +4937,7 @@
             },
             "delete": {
                 "operationId": "usuarios.destroy",
-                "summary": "Da de baja al usuario: queda inactivo y con borrado l\u00f3gico, conservando su historial",
+                "summary": "Da de baja al usuario: queda inactivo y con borrado l\u00f3gico, conservando su historial.\nLa baja invalida su cach\u00e9 desde el evento del modelo, as\u00ed que el siguiente token se rechaza",
                 "tags": [
                     "Usuario"
                 ],
@@ -6162,7 +5080,7 @@
             },
             "post": {
                 "operationId": "validacion.store",
-                "summary": "Registra la validaci\u00f3n t\u00e9cnica de un reporte: la decisi\u00f3n, los deterioros\nobservados con sus medidas y el diagn\u00f3stico global. Al guardarla, la base\ndeja vigente esta validaci\u00f3n y actualiza el estado del reporte",
+                "summary": "Registra la validaci\u00f3n t\u00e9cnica de un reporte: la decisi\u00f3n, los deterioros\nobservados con sus medidas y el diagn\u00f3stico global. En la misma transacci\u00f3n\ndeja vigente esta validaci\u00f3n y actualiza el estado del reporte",
                 "tags": [
                     "Validacion"
                 ],

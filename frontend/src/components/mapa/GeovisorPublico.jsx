@@ -7,7 +7,7 @@ import BuscadorMapa from './BuscadorMapa.jsx';
 // Mapa público de daños. Usa GET /api/publico/mapa, que solo devuelve { lat, lon, severidad } aproximados:
 // sin ids, fotos, fechas ni datos de quien reportó.
 const API_BASE = import.meta.env.VITE_API_URL ?? '';
-const URL_MAPA = `${API_BASE}/api/publico/mapa`;
+const URL_MAPA = `${API_BASE}/publico/mapa`;
 const NIVELES = [3, 2, 1, null];
 
 function usePuntosPublicos() {
