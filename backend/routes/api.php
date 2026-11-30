@@ -169,7 +169,7 @@ Route::middleware('auth:supabase')->group(function (){
         Route::put('usuarios/{id}/roles',   [UsuarioController::class, 'actualizarRoles']);
     });
 
-    Route::get('catalogos'.                 CatalogosController::class);
+    Route::get('catalogos',                 CatalogosController::class);
 
     foreach (CatalogosController::CATALOGOS as $ruta => $controlador) {
         Route::apiResource($ruta, $controlador)
