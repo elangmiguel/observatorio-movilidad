@@ -6,7 +6,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 // `npm run build:archivo` -> un solo archivo dist-archivo/index.html que se abre con doble clic
 export default defineConfig(({ mode }) => ({
   //base: './', // rutas relativas para HashRouter
-  base: '/' //
+  base: '/', //
   plugins: [react(), ...(mode === 'archivo' ? [viteSingleFile()] : [])],
   build: {
     outDir: mode === 'archivo' ? 'dist-archivo' : 'dist',
