@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { UserPlus, Search, Hourglass, Check } from 'lucide-react';
-import { useConsulta, useAccion, useCatalogos } from '../../controllers/useConsulta.js';
+import { useConsulta, useAccion, useCatalogos, useCambiosSinGuardar } from '../../controllers/useConsulta.js';
 import { useSesion } from '../../controllers/useSesion.jsx';
 import { Encabezado, Boton, Campo, Selector, PanelLateral, Chip, Iniciales, Cargando, ErrorCarga, Aviso, useAvisos, cx } from '../../components/ui/ui.jsx';
 import { fecha, haceCuanto, fechaHora } from '../../models/formato.js';
@@ -9,10 +9,11 @@ function PanelUsuario({ u, roles, alCerrar }) {
   const avisar = useAvisos();
   const { perfil } = useSesion();
   const nuevo = !u;
-  const { ejecutar, enviando, error, erroresCampo } = useAccion();
+  const { ejecutar, enviando, errorGeneral, erroresCampo } = useAccion(['nombres', 'apellidos', 'correo', 'roles']);
   const [f, setF] = useState({ nombres: u?.nombres || '', apellidos: u?.apellidos || '', correo: u?.correo || '', telefono: u?.telefono || '', entidad: u?.entidad || '', matricula_profesional: u?.matricula_profesional || '', roles: u?.roles || [], activo: u?.activo ?? true });
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   const esYo = u?.id === perfil.id;
+  useCambiosSinGuardar(f);
   const guardar = async () => {
     if (nuevo) {
       await ejecutar((a) => a.post('usuarios', f));
@@ -54,7 +55,7 @@ function PanelUsuario({ u, roles, alCerrar }) {
           <legend className="etiqueta-campo">Roles</legend>
           {erroresCampo.roles && <p className="mb-1 text-sm text-[#9e2424]">{erroresCampo.roles}</p>}
           <div className="space-y-1.5">
-            {roles.map((r) => (
+            {roles.filter((r) => r.activo !== false || f.roles.includes(r.codigo)).map((r) => (
               <label key={r.codigo} className="flex cursor-pointer items-start gap-2 rounded-control p-1.5 hover:bg-black/[.03]">
                 <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#1d5faf]" checked={f.roles.includes(r.codigo)} onChange={(e) => set('roles', e.target.checked ? [...f.roles, r.codigo] : f.roles.filter((x) => x !== r.codigo))} disabled={esYo && r.codigo === 'administrador'} />
                 <span><span className="font-semibold">{r.nombre}</span><span className="block text-sm text-tinta-2">{r.descripcion}</span></span>
@@ -78,7 +79,7 @@ function PanelUsuario({ u, roles, alCerrar }) {
             </div>
           </>
         )}
-        {error && !error.errores && <Aviso tono="critico">{error.message}</Aviso>}
+        {errorGeneral && <Aviso tono="critico">{errorGeneral.message}</Aviso>}
       </div>
     </PanelLateral>
   );

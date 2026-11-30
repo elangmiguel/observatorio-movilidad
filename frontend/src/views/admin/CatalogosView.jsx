@@ -12,7 +12,7 @@ const DE_SISTEMA = ['estados_reporte', 'estados_intervencion'];
 
 function PanelValor({ tabla, fila, alCerrar }) {
   const avisar = useAvisos();
-  const { ejecutar, enviando, error, erroresCampo } = useAccion();
+  const { ejecutar, enviando, errorGeneral, erroresCampo } = useAccion(['codigo', 'nombre']);
   const nuevo = !fila;
   const [f, setF] = useState({ codigo: fila?.codigo || '', nombre: fila?.nombre || '', descripcion: fila?.descripcion || '', nivel: fila?.nivel ?? '', activo: fila?.activo ?? true });
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
@@ -33,7 +33,7 @@ function PanelValor({ tabla, fila, alCerrar }) {
         <Campo etiqueta="Descripción" opcional ayuda="Criterio para elegir este valor.">{(p) => <textarea {...p} rows={3} className="control" value={f.descripcion} onChange={(e) => set('descripcion', e.target.value)} />}</Campo>
         {CON_NIVEL.includes(tabla) && <Campo etiqueta="Nivel" ayuda="Orden numérico: más alto es más grave o más urgente.">{(p) => <input {...p} inputMode="numeric" className="control num w-28" value={f.nivel} onChange={(e) => set('nivel', e.target.value.replace(/\D/g, ''))} />}</Campo>}
         {!nuevo && !DE_SISTEMA.includes(tabla) && <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" className="h-4 w-4 accent-[#1d5faf]" checked={f.activo} onChange={(e) => set('activo', e.target.checked)} />Se ofrece en formularios y filtros</label>}
-        {error && !error.errores && <Aviso tono="critico">{error.message}</Aviso>}
+        {errorGeneral && <Aviso tono="critico">{errorGeneral.message}</Aviso>}
       </div>
     </PanelLateral>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Table2, BarChart3 } from 'lucide-react';
 import { cx } from '../ui/ui.jsx';
 import { entero, diaMes } from '../../models/formato.js';

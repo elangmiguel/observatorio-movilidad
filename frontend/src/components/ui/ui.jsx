@@ -265,7 +265,8 @@ export function PanelLateral({ abierto, alCerrar, titulo, descripcion, children,
   useEffect(() => {
     if (!abierto) return;
     const previo = document.activeElement;
-    const t = setTimeout(() => ref.current?.querySelector('input, select, textarea, button')?.focus(), 30);
+    // El foco va al primer campo editable (no al botón Cerrar, que va primero en el DOM: un espacio ahí cerraba el panel).
+    const t = setTimeout(() => (ref.current?.querySelector('input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])') || ref.current?.querySelector('button'))?.focus(), 30);
     const tecla = (e) => e.key === 'Escape' && alCerrar();
     document.addEventListener('keydown', tecla);
     return () => { clearTimeout(t); document.removeEventListener('keydown', tecla); previo?.focus?.(); };

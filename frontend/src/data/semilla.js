@@ -8,7 +8,7 @@ import { COMUNAS_BASE, CALLES } from './territorio.js';
 import { semillaDe, segmentacionNormalizada } from '../models/geometriaDano.js';
 import { calcularPuntaje, prioridadSugerida } from '../models/priorizacion.model.js';
 
-export const VERSION_DATOS = 5;
+export const VERSION_DATOS = 6;
 
 const NOMBRES = ['Andrea', 'Camilo', 'Daniela', 'Esteban', 'Fernanda', 'Gustavo', 'Héctor', 'Isabel', 'Jorge', 'Karen', 'Luis Carlos', 'María José', 'Nicolás', 'Natalia', 'Paola', 'Rodrigo', 'Sebastián', 'Tatiana', 'Valentina', 'Wilmer', 'Yuliana', 'Alejandro', 'Brenda', 'César', 'Erika', 'Felipe', 'Gloria', 'Iván', 'Juliana', 'Kevin', 'Liliana', 'Mauricio', 'Nelson', 'Omar', 'Patricia', 'Rocío', 'Sergio', 'Viviana', 'Zulma', 'Adriana'];
 const APELLIDOS = ['Gómez', 'Rodríguez', 'Martínez', 'López', 'García', 'Hernández', 'Ramírez', 'Sánchez', 'Díaz', 'Torres', 'Moreno', 'Rojas', 'Vargas', 'Castro', 'Ortiz', 'Rubio', 'Guzmán', 'Pinzón', 'Barrera', 'Cifuentes', 'Lozano', 'Acosta', 'Bermúdez', 'Cárdenas', 'Duarte', 'Escobar', 'Forero', 'Galindo', 'León', 'Medina', 'Nieto', 'Ospina', 'Parra', 'Quiroga', 'Salazar', 'Téllez', 'Urrego', 'Valencia', 'Zapata', 'Aldana'];

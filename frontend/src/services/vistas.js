@@ -1,6 +1,7 @@
 // Equivalentes en JavaScript de las vistas de apoyo del diccionario (sección H):
 // v_reportes_consolidados, vm_dashboard_resumen, vm_distribucion_territorial y vm_concentracion_danos.
 
+import { severidadEfectiva, tipoEfectivo } from '../models/severidadEfectiva.js';
 import { agruparDBSCAN, distanciaM } from '../data/util.js';
 
 export function indices(db) {
@@ -32,6 +33,16 @@ export function indices(db) {
   };
 }
 
+// Si el catálogo de severidades no trae "nivel" (1 baja, 2 media, 3 alta), se deduce del código o del nombre.
+const NIVEL_POR_TEXTO = { baja: 1, leve: 1, media: 2, moderada: 2, alta: 3, grave: 3, severa: 3 };
+const conNivel = (sev) => {
+  if (!sev) return null;
+  const n = Number(sev.nivel);
+  if (Number.isFinite(n) && n > 0) return sev;
+  const t = String(sev.codigo || sev.nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return { ...sev, nivel: NIVEL_POR_TEXTO[t] ?? null };
+};
+
 const ultimo = (lista, campo) => (lista && lista.length ? [...lista].sort((a, b) => Date.parse(b[campo]) - Date.parse(a[campo]))[0] : null);
 
 export function parametro(db, codigo, defecto) {
@@ -58,11 +69,14 @@ export function consolidar(db, r, ix = indices(db)) {
     intervs[0] || null;
   const estado = ix.estados_reporte.get(r.estado_reporte_id) || { codigo: 'recibido', nombre: 'Recibido' };
 
-  // Severidad y tipo efectivos: la validación prevalece; si no existe, la de IA (regla de la vista)
-  const severidad_id = validacion?.severidad_id ?? clasificacion?.severidad_id ?? ef?.severidad_id ?? null;
-  const fuente_severidad = validacion?.severidad_id ? 'validada' : clasificacion?.severidad_id ? 'ia' : ef?.severidad_id ? (ef.validado ? 'validada' : 'ia') : null;
-  const tipo_dano_id = validacion?.tipo_dano_id ?? clasificacion?.tipo_dano_id ?? ef?.tipo_dano_id ?? r.tipo_dano_id ?? null;
-  const fuente_tipo = validacion?.tipo_dano_id ? 'validado' : clasificacion?.tipo_dano_id ? 'ia' : ef?.tipo_dano_id ? (ef.validado ? 'validado' : 'ia') : r.tipo_dano_id ? 'ciudadano' : null;
+  // Severidad y tipo efectivos: una sola regla (models/severidadEfectiva.js)
+  const base = { bandeja: ef, bandejaEn: r._efectivo_en, detalleEn: r._detalle_en, validacion, clasificacion };
+  const sev = severidadEfectiva(base);
+  const tipo = tipoEfectivo({ ...base, respaldo: r.tipo_dano_id });
+  const severidad_id = sev.id;
+  const fuente_severidad = sev.fuente;
+  const tipo_dano_id = tipo.id;
+  const fuente_tipo = tipo.fuente === 'validada' ? 'validado' : tipo.fuente;
 
   const umbralGps = parametro(db, 'gps.precision_maxima_m', 20);
   const umbralExif = parametro(db, 'exif.distancia_maxima_m', 50);
@@ -92,7 +106,7 @@ export function consolidar(db, r, ix = indices(db)) {
       ? { id: intervencion.id, codigo: intervencion.codigo, estado: estadoInt(intervencion).codigo, estado_nombre: estadoInt(intervencion).nombre }
       : null,
     severidad_id,
-    severidad: severidad_id ? ix.severidades.get(severidad_id) : null,
+    severidad: severidad_id ? conNivel(ix.severidades.get(severidad_id)) : null,
     fuente_severidad,
     tipo_dano_id_efectivo: tipo_dano_id,
     tipo_dano: tipo_dano_id ? ix.tipos_dano.get(tipo_dano_id) : null,

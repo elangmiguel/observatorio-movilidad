@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CircleMarker, Tooltip } from 'react-leaflet';
-import { Bot, ScanLine, MapPin, MessageSquareQuote, CheckCircle2, XCircle, Copy, History, ListOrdered, HardHat, RefreshCw, ArrowRight, Ruler, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Bot, ScanLine, MapPin, MessageSquareQuote, CheckCircle2, XCircle, Copy, History, ListOrdered, HardHat, RefreshCw, Undo2, ArrowRight, Ruler, ChevronLeft, ChevronRight } from 'lucide-react';
 import { modo } from '../config.js';
 import { useSesion } from '../controllers/useSesion.jsx';
-import { useConsulta, useAccion, useCatalogos } from '../controllers/useConsulta.js';
+import { useConsulta, useAccion, useCatalogos, useCambiosSinGuardar } from '../controllers/useConsulta.js';
 import { api } from '../services/api.js';
 import {
   Encabezado, EstadoReporte, EstadoIntervencion, Severidad, Prioridad, Boton, BotonEnlace, Campo, Selector, Aviso, Cargando, ErrorCarga, Medidor, Dato, Chip, useAvisos, cx,
@@ -12,9 +12,9 @@ import {
 import FotoDano from '../components/FotoDano.jsx';
 import Linea from '../components/Linea.jsx';
 import PanelPriorizar from '../components/PanelPriorizar.jsx';
-import MapaBase, { COLOR_SEV } from '../components/mapa/MapaBase.jsx';
+import MapaBase, { colorSev } from '../components/mapa/MapaBase.jsx';
 import { validarValidacion, areaCm2 } from '../models/reglas.js';
-import { fecha, fechaHora, haceCuanto, idCorto, numero, porcentaje, entero } from '../models/formato.js';
+import { fecha, fechaHora, haceCuanto, idCorto, numero, entero } from '../models/formato.js';
 
 const MOTIVOS = ['La fotografía no muestra la vía.', 'Imagen borrosa; no permite identificar el daño.', 'Ubicación fuera del perímetro urbano.', 'No se observa daño en la superficie.'];
 const FUENTE_UBICACION = { gps: 'GPS del celular', exif: 'Datos EXIF de la foto', manual: 'Escrita a mano', red: 'Red del celular' };
@@ -105,7 +105,7 @@ function VisorFotos({ fotos, umbralExif }) {
 
 function FormValidacion({ r, cat, cercanos, alGuardar, inicial }) {
   const avisar = useAvisos();
-  const { ejecutar, enviando, error, erroresCampo } = useAccion();
+  const { ejecutar, enviando, errorGeneral, erroresCampo } = useAccion(['motivo_rechazo', 'reporte_principal_id', 'severidad_id', 'tipo_dano_id', 'tipo_via_id']);
   const ia = r.clasificacion;
   const motivoPrevio = inicial?.motivo_rechazo || '';
   const [f, setF] = useState(() => ({
@@ -139,6 +139,7 @@ function FormValidacion({ r, cat, cercanos, alGuardar, inicial }) {
   const decision = f.accion === 'aprobar' ? (ia && !cambiaIa ? 'aprobado' : 'corregido') : f.accion === 'rechazar' ? 'rechazado' : 'duplicado';
   const area = areaCm2(f.largo_cm, f.ancho_cm);
 
+  const soltarAviso = useCambiosSinGuardar(f);
   const guardar = async () => {
     const cuerpo = {
       decision, clasificacion_ia_id: ia?.id, observacion: f.observacion,
@@ -149,9 +150,24 @@ function FormValidacion({ r, cat, cercanos, alGuardar, inicial }) {
     const e = validarValidacion(cuerpo);
     setErrores(e);
     if (Object.keys(e).length) return;
-    await ejecutar((a) => a.post(`reportes/${r.id}/validaciones`, cuerpo));
-    avisar({ aprobado: 'Reporte aprobado', corregido: 'Reporte aprobado con correcciones', rechazado: 'Reporte rechazado', duplicado: 'Reporte marcado como duplicado' }[decision]);
-    alGuardar?.();
+    let res;
+    try {
+      res = await ejecutar((a) => a.post(`reportes/${r.id}/validaciones`, cuerpo));
+      soltarAviso();
+    } catch {
+      return; // el error ya queda en `error` y se muestra en el formulario
+    }
+    // Se comprueba contra el servidor: no se anuncia "Rechazado" si el backend dejó el reporte en otro estado.
+    const esperado = { aprobado: 'aprobado', corregido: 'aprobado', rechazado: 'rechazado', duplicado: 'duplicado' }[decision];
+    const real = res?._estado_servidor;
+    if (real && real !== esperado) {
+      const nombre = { recibido: 'Recibido', en_revision: 'En revisión', aprobado: 'Aprobado', rechazado: 'Rechazado', duplicado: 'Duplicado', cancelado: 'Cancelado' };
+      console.warn('[observatorio] El servidor guardó la validación pero el estado del reporte no cambió', { reporte: r.id, enviado: cuerpo, estadoServidor: real });
+      avisar(`El servidor recibió tu decisión, pero el reporte sigue en «${nombre[real] || real}» (se esperaba «${nombre[esperado]}»). Revisa en el backend la ruta POST reportes/${r.id}/validaciones.`, 'error');
+      return;
+    }
+    avisar({ aprobado: 'Reporte aprobado', corregido: 'Reporte aprobado con correcciones', rechazado: 'Reporte rechazado: quedó en la pestaña Rechazados y salió del mapa', duplicado: 'Reporte marcado como duplicado' }[decision]);
+    alGuardar?.(decision);
   };
   const err = { ...erroresCampo, ...errores };
   const opciones = (t) => (cat?.[t] || []).filter((x) => x.activo).map((x) => ({ valor: String(x.id), texto: x.nombre }));
@@ -243,7 +259,7 @@ function FormValidacion({ r, cat, cercanos, alGuardar, inicial }) {
       )}
 
       <Campo etiqueta="Observación técnica" opcional>{(p) => <textarea {...p} rows={2} className="control" value={f.observacion} onChange={(e) => set('observacion', e.target.value)} placeholder="Justificación y recomendaciones para la intervención" />}</Campo>
-      {error && !error.errores && <Aviso tono="critico">{error.message}</Aviso>}
+      {errorGeneral && <Aviso tono="critico">{errorGeneral.message}</Aviso>}
       <Boton variante={f.accion === 'rechazar' ? 'peligro' : f.accion === 'aprobar' ? 'exito' : 'primario'} className="w-full" onClick={guardar} cargando={enviando}>
         {{ aprobar: 'Aprobar reporte', rechazar: 'Rechazar reporte', duplicar: 'Marcar como duplicado' }[f.accion]}
       </Boton>
@@ -281,6 +297,8 @@ export default function ReporteDetalleView() {
   const [revalidar, setRevalidar] = useState(false);
   const [priorizar, setPriorizar] = useState(false);
   const abierto = useRef(null);
+  const avisar = useAvisos();
+  const { ejecutar: ejecutarRestaurar, enviando: restaurando, error: errorRestaurar } = useAccion();
   const { datos: r, error, recargar } = useConsulta(`reportes/${id}`);
   const fotos = useConsulta(`reportes/${id}/fotografias`);
   const historial = useConsulta(`reportes/${id}/historial`);
@@ -322,6 +340,16 @@ export default function ReporteDetalleView() {
   const ia = r.clasificacion;
   const barrioDistinto = r.barrio_reportado && r.barrio && r.barrio_reportado.toLowerCase() !== r.barrio.toLowerCase();
   const vecinos = (cercanos.datos || []).slice(0, 8);
+  // Deshace un rechazo hecho por error: el reporte vuelve a "En revisión" y reaparece en el mapa.
+  const restaurar = async () => {
+    if (!window.confirm('¿Restaurar este reporte? Volverá a "En revisión" y reaparecerá en el mapa.')) return;
+    try {
+      await ejecutarRestaurar((a) => a.post(`reportes/${r.id}/restaurar`));
+    } catch {
+      return; // el error se muestra en el aviso del reporte
+    }
+    avisar('Reporte restaurado: volvió a "En revisión"');
+  };
 
   return (
     <div>
@@ -332,6 +360,13 @@ export default function ReporteDetalleView() {
       />
       {aviso && <Aviso tono="aviso" className="mb-4" icono={ScanLine}>{aviso}</Aviso>}
       {r.cancelado_en && <Aviso tono="neutro" className="mb-4" titulo="El ciudadano canceló este reporte">Se canceló el {fechaHora(r.cancelado_en)} y no cuenta en los indicadores.</Aviso>}
+      {r.estado === 'rechazado' && !r.cancelado_en && (
+        <Aviso tono="critico" className="mb-4" titulo="Este reporte fue rechazado">
+          {r.validacion?.motivo_rechazo ? `Motivo: ${r.validacion.motivo_rechazo} ` : ''}No aparece en el mapa ni en los indicadores. Si fue un error, puedes restaurarlo y vuelve a "En revisión".
+          {puede('reportes.rechazar') && <div className="mt-3"><Boton icono={Undo2} onClick={restaurar} cargando={restaurando}>Restaurar reporte</Boton></div>}
+          {errorRestaurar && <p className="mt-2 text-sm font-semibold">{errorRestaurar.message}</p>}
+        </Aviso>
+      )}
       {r.principal && (
         <Aviso tono="neutro" className="mb-4" icono={Copy} titulo="Es un duplicado">
           El mismo daño ya está registrado en el reporte <Link className="font-semibold text-senal underline" to={`/reportes/${r.principal.id}`}>{idCorto(r.principal.id)}</Link>, que es el que se conserva.
@@ -352,11 +387,11 @@ export default function ReporteDetalleView() {
               <div className="h-56 overflow-hidden rounded-control border border-linea">
                 <MapaBase className="h-full w-full" centro={[r.latitud, r.longitud]} zoom={17}>
                   {vecinos.map((c) => (
-                    <CircleMarker key={c.id} center={[c.latitud, c.longitud]} radius={6} pathOptions={{ color: '#fff', weight: 2, fillColor: COLOR_SEV[c.severidad?.nivel ?? null], fillOpacity: 0.85 }} eventHandlers={{ click: () => navegar(`/reportes/${c.id}`) }}>
+                    <CircleMarker key={c.id} center={[c.latitud, c.longitud]} radius={6} pathOptions={{ color: '#fff', weight: 2, fillColor: colorSev(c.severidad?.nivel), fillOpacity: 0.85 }} eventHandlers={{ click: () => navegar(`/reportes/${c.id}`) }}>
                       <Tooltip className="etiqueta-mapa">{idCorto(c.id)}, a {c.distancia_m} m</Tooltip>
                     </CircleMarker>
                   ))}
-                  <CircleMarker center={[r.latitud, r.longitud]} radius={10} pathOptions={{ color: '#1e2328', weight: 3, fillColor: COLOR_SEV[r.severidad?.nivel ?? null], fillOpacity: 1 }} />
+                  <CircleMarker center={[r.latitud, r.longitud]} radius={10} pathOptions={{ color: '#1e2328', weight: 3, fillColor: colorSev(r.severidad?.nivel), fillOpacity: 1 }} />
                 </MapaBase>
               </div>
               <dl className="grid grid-cols-2 content-start gap-x-4 gap-y-3">
@@ -406,7 +441,7 @@ export default function ReporteDetalleView() {
             {(puedeValidar || (revalidar && !r.cancelado_en)) && cat ? (
               <>
                 {revalidar && <p className="mb-3 text-sm text-tinta-2">La validación nueva queda vigente y la anterior pasa al historial.</p>}
-                <FormValidacion r={r} cat={cat} cercanos={cercanos.datos || []} inicial={revalidar ? { ...r.validacion, accion: ACCION_DE_DECISION[r.validacion.decision] || 'aprobar' } : null} alGuardar={() => { setRevalidar(false); setAviso(null); }} />
+                <FormValidacion r={r} cat={cat} cercanos={cercanos.datos || []} inicial={revalidar ? { ...r.validacion, accion: ACCION_DE_DECISION[r.validacion.decision] || 'aprobar' } : null} alGuardar={(d) => { setRevalidar(false); setAviso(null); if (d === 'rechazado') navegar('/reportes?estado=rechazado'); }} />
                 {revalidar && <Boton variante="fantasma" className="mt-2 w-full" onClick={() => setRevalidar(false)}>Cancelar</Boton>}
               </>
             ) : r.validacion && validaciones.datos?.[0] ? (

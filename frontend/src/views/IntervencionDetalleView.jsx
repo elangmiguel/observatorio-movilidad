@@ -9,7 +9,7 @@ import { api } from '../services/api.js';
 import { Encabezado, EstadoIntervencion, Boton, Campo, Selector, PanelLateral, Aviso, Cargando, ErrorCarga, Dato, Severidad, Prioridad, Chip, Vacio, useAvisos, cx } from '../components/ui/ui.jsx';
 import FotoDano from '../components/FotoDano.jsx';
 import Linea from '../components/Linea.jsx';
-import MapaBase, { COLOR_SEV } from '../components/mapa/MapaBase.jsx';
+import MapaBase, { colorSev } from '../components/mapa/MapaBase.jsx';
 import { validarCambioEstado } from '../models/reglas.js';
 import { fecha, fechaHora, pesos, numero, idCorto } from '../models/formato.js';
 
@@ -103,7 +103,7 @@ function reducirImagen(archivo, lado = 560) {
 
 function PanelEvidencia({ it, alCerrar }) {
   const avisar = useAvisos();
-  const { ejecutar, enviando, error, erroresCampo } = useAccion();
+  const { ejecutar, enviando, errorGeneral, erroresCampo } = useAccion(['archivo']);
   const [f, setF] = useState({ momento: it.estado === 'finalizada' || it.estado === 'en_ejecucion' ? 'despues' : 'antes', reporte_id: it.reportes[0]?.id || '', descripcion: '', tomada_en: '' });
   const [archivo, setArchivo] = useState(null);
   const [vista, setVista] = useState(null);
@@ -149,7 +149,7 @@ function PanelEvidencia({ it, alCerrar }) {
         </Campo>
         <Campo etiqueta="Cuándo se tomó" opcional>{(p) => <input {...p} type="datetime-local" className="control" value={f.tomada_en} onChange={(e) => setF((x) => ({ ...x, tomada_en: e.target.value }))} />}</Campo>
         <Campo etiqueta="Qué muestra" opcional>{(p) => <textarea {...p} rows={2} className="control" value={f.descripcion} onChange={(e) => setF((x) => ({ ...x, descripcion: e.target.value }))} />}</Campo>
-        {error && !error.errores && <Aviso tono="critico">{error.message}</Aviso>}
+        {errorGeneral && <Aviso tono="critico">{errorGeneral.message}</Aviso>}
       </div>
     </PanelLateral>
   );
@@ -294,7 +294,7 @@ export default function IntervencionDetalleView() {
             <div className="h-44 border-b border-linea">
               <MapaBase className="h-full w-full" centro={[it.reportes[0].latitud, it.reportes[0].longitud]} zoom={17} interactivo={false}>
                 {it.reportes.map((r) => (
-                  <CircleMarker key={r.id} center={[r.latitud, r.longitud]} radius={8} pathOptions={{ color: '#fff', weight: 2, fillColor: COLOR_SEV[r.severidad?.nivel ?? null], fillOpacity: 1 }}>
+                  <CircleMarker key={r.id} center={[r.latitud, r.longitud]} radius={8} pathOptions={{ color: '#fff', weight: 2, fillColor: colorSev(r.severidad?.nivel), fillOpacity: 1 }}>
                     <Tooltip className="etiqueta-mapa">{idCorto(r.id)}</Tooltip>
                   </CircleMarker>
                 ))}

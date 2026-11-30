@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Download, Search, AlertTriangle, Bot, Inbox, FilterX } from 'lucide-react';
+import { Download, Search, AlertTriangle, Bot, Inbox, FilterX, Undo2 } from 'lucide-react';
 import { useSesion } from '../controllers/useSesion.jsx';
 import { useConsulta, useCatalogos } from '../controllers/useConsulta.js';
 import { api } from '../services/api.js';
@@ -39,6 +39,7 @@ export default function ReportesView() {
   const [f, setF] = useState({ q: params.get('q') || '', barrio_id: '', tipo_dano_id: '', severidad: '', desde: '', hasta: '', con_alertas: false, orden: 'recibido_desc' });
   const [pagina, setPagina] = useState(1);
   const [exportando, setExportando] = useState(false);
+  const [restaurando, setRestaurando] = useState(null);
   useEffect(() => { if (params.get('q') != null) setF((x) => ({ ...x, q: params.get('q') })); }, [params]);
   useEffect(() => setPagina(1), [estado, f]);
 
@@ -67,8 +68,24 @@ export default function ReportesView() {
       })));
       await api.post('reportes/exportar', { ids: r.data.map((c) => c.id) });
       avisar(`${r.data.length} reportes exportados`);
+    } catch (e) {
+      avisar(e.message || 'No se pudo exportar los reportes.', 'error');
     } finally {
       setExportando(false);
+    }
+  };
+
+  const puedeRestaurar = puede('reportes.rechazar') && estado === 'rechazado';
+  const restaurar = async (c) => {
+    if (!window.confirm('¿Restaurar este reporte? Volverá a "En revisión" y reaparecerá en el mapa.')) return;
+    setRestaurando(c.id);
+    try {
+      await api.post(`reportes/${c.id}/restaurar`);
+      avisar(`Reporte ${idCorto(c.id)} restaurado: volvió a "En revisión"`);
+    } catch (e) {
+      avisar(e.message, 'error');
+    } finally {
+      setRestaurando(null);
     }
   };
 
@@ -128,6 +145,7 @@ export default function ReportesView() {
                     <th>IA</th>
                     <th>Alertas</th>
                     <th>Estado</th>
+                    {puedeRestaurar && <th><span className="sr-only">Acciones</span></th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -168,6 +186,11 @@ export default function ReportesView() {
                         ) : <span className="text-tinta-3">—</span>}
                       </td>
                       <td><EstadoReporte estado={c.estado} cancelado={!!c.cancelado_en} /></td>
+                      {puedeRestaurar && (
+                        <td onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                          <Boton tam="sm" icono={Undo2} onClick={() => restaurar(c)} cargando={restaurando === c.id}>Restaurar</Boton>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

@@ -6,8 +6,8 @@ import L from 'leaflet';
 import { SlidersHorizontal, X, Layers, ImageOff, ExternalLink } from 'lucide-react';
 import { useSesion } from '../controllers/useSesion.jsx';
 import { useConsulta, useCatalogos } from '../controllers/useConsulta.js';
-import { Campo, Selector, Severidad, EstadoReporte, EstadoIntervencion, Prioridad, Rombo, Boton, Dato, cx } from '../components/ui/ui.jsx';
-import MapaBase, { COLOR_SEV, limitesDePuntos } from '../components/mapa/MapaBase.jsx';
+import { Campo, Selector, Severidad, EstadoReporte, EstadoIntervencion, Prioridad, Rombo, Boton, Dato } from '../components/ui/ui.jsx';
+import MapaBase, { colorSev, nivelSeguro, nombreNivel, limitesDePuntos } from '../components/mapa/MapaBase.jsx';
 import BuscadorMapa from '../components/mapa/BuscadorMapa.jsx';
 import FotoDano from '../components/FotoDano.jsx';
 import { fechaHora, idCorto, numero } from '../models/formato.js';
@@ -30,14 +30,17 @@ const cumpleEstado = (p, e) => {
 
 // Marcadores agrupados (leaflet.markercluster): punto por severidad y grupo con el número de daños.
 const iconos = {};
-const iconoPunto = (nivel) => (iconos[nivel] ||= L.divIcon({ className: '', iconSize: [16, 16], iconAnchor: [8, 8], html: `<span style="display:block;width:16px;height:16px;border-radius:50%;background:${COLOR_SEV[nivel ?? null]};border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.45)"></span>` }));
+const iconoPunto = (nivel) => (iconos[nivel ?? 'null'] ||= L.divIcon({ className: '', iconSize: [16, 16], iconAnchor: [8, 8], html: `<span style="display:block;width:16px;height:16px;border-radius:50%;background:${colorSev(nivel)};border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.45)"></span>` }));
 function iconoGrupo(grupo) {
   const hijos = grupo.getAllChildMarkers();
   const n = hijos.length;
   const max = Math.max(0, ...hijos.map((m) => m.options.nivel || 0));
   const tam = n < 10 ? 34 : n < 30 ? 42 : 50;
-  return L.divIcon({ className: '', iconSize: [tam, tam], html: `<span class="grupo-mapa" style="width:${tam}px;height:${tam}px;box-shadow:0 0 0 4px ${COLOR_SEV[max || null]}">${n}</span>` });
+  return L.divIcon({ className: '', iconSize: [tam, tam], html: `<span class="grupo-mapa" style="width:${tam}px;height:${tam}px;box-shadow:0 0 0 4px ${colorSev(max || null)}">${n}</span>` });
 }
+
+// Huella corta de un texto (para la key de los grupos de marcadores)
+const hashCorto = (t) => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 
 export default function MapaView() {
   const { puede } = useSesion();
@@ -48,10 +51,12 @@ export default function MapaView() {
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   const query = useMemo(() => ({ barrio_id: f.barrio_id || undefined, desde: f.desde || undefined, hasta: f.hasta || undefined, incluir_descartados: f.descartados ? 1 : undefined }), [f.barrio_id, f.desde, f.hasta, f.descartados]);
   const todos = useConsulta('mapa/reportes', {});
-  const { datos } = useConsulta('mapa/reportes', query);
+  const { datos, recargando } = useConsulta('mapa/reportes', query);
   const grupos = useConsulta('mapa/concentracion', {}, { activo: f.grupos });
 
-  const puntos = (datos?.features || []).filter((x) => f.sev[x.properties.severidad_nivel ?? 'null'] && cumpleEstado(x.properties, f.estado));
+  const puntos = (datos?.features || []).filter((x) => f.sev[nivelSeguro(x.properties.severidad_nivel) ?? 'null'] && cumpleEstado(x.properties, f.estado));
+  // Cambia cuando cambia la severidad, el estado o la posición de algún punto: obliga a redibujar los grupos de marcadores
+  const firmaPuntos = puntos.map((x) => `${x.properties.id}:${nivelSeguro(x.properties.severidad_nivel) ?? 0}:${x.properties.estado}`).join('|');
   const barrios = useMemo(() => (cat?.barrios || []).filter((b) => b.activo !== false).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')), [cat]);
   // Encuadre: toda la ciudad (todos los reportes) o el barrio elegido
   const limitesCiudad = useMemo(() => limitesDePuntos((todos.datos?.features || []).map((x) => [x.geometry.coordinates[1], x.geometry.coordinates[0]])), [todos.datos]);
@@ -93,7 +98,7 @@ export default function MapaView() {
     <div className="-mx-4 -my-5 flex h-[calc(100vh-56px)] lg:-mx-6 lg:-my-6">
       <aside className="hidden w-72 shrink-0 overflow-y-auto border-r border-linea bg-superficie p-4 md:block" aria-label="Filtros del mapa">
         <h1 className="mb-1 text-lg font-bold">Mapa de daños</h1>
-        <p className="mb-4 text-sm text-tinta-2"><span className="num font-semibold text-tinta">{puntos.length}</span> reportes en el mapa</p>
+        <p className="mb-4 text-sm text-tinta-2" role="status" aria-live="polite"><span className="num font-semibold text-tinta">{puntos.length}</span> reportes en el mapa{recargando && <span className="ml-2 text-tinta-3">Actualizando…</span>}</p>
         {panelFiltros}
       </aside>
 
@@ -106,9 +111,9 @@ export default function MapaView() {
             </CircleMarker>
           ))}
           {f.agrupar && (
-            <MarkerClusterGroup key={`g-${puntos.length}-${f.barrio_id}`} chunkedLoading iconCreateFunction={iconoGrupo} maxClusterRadius={45} showCoverageOnHover={false}>
+            <MarkerClusterGroup key={`g-${f.barrio_id}-${firmaPuntos.length}-${hashCorto(firmaPuntos)}`} chunkedLoading iconCreateFunction={iconoGrupo} maxClusterRadius={45} showCoverageOnHover={false}>
               {puntos.map(({ properties: p, geometry }) => (
-                <Marker key={p.id} position={[geometry.coordinates[1], geometry.coordinates[0]]} icon={iconoPunto(p.severidad_nivel ?? null)} nivel={p.severidad_nivel || 0} eventHandlers={{ click: () => setSel(p.id) }} title={`${p.tipo_dano || 'Por clasificar'}, ${p.barrio || ''}`} />
+                <Marker key={p.id} position={[geometry.coordinates[1], geometry.coordinates[0]]} title={`${p.tipo_dano || 'Por clasificar'}, ${p.barrio || ''} · severidad ${nombreNivel(p.severidad_nivel)}`} alt={`Reporte, severidad ${nombreNivel(p.severidad_nivel)}`} icon={iconoPunto(nivelSeguro(p.severidad_nivel))} nivel={nivelSeguro(p.severidad_nivel) || 0} eventHandlers={{ click: () => setSel(p.id) }} />
               ))}
             </MarkerClusterGroup>
           )}
@@ -117,10 +122,10 @@ export default function MapaView() {
               key={p.id}
               center={[geometry.coordinates[1], geometry.coordinates[0]]}
               radius={sel === p.id ? 10 : 7}
-              pathOptions={{ color: sel === p.id ? '#1e2328' : '#ffffff', weight: sel === p.id ? 3 : 2, fillColor: COLOR_SEV[p.severidad_nivel ?? null], fillOpacity: ['rechazado', 'duplicado'].includes(p.estado) ? 0.45 : 1 }}
+              pathOptions={{ color: sel === p.id ? '#1e2328' : '#ffffff', weight: sel === p.id ? 3 : 2, fillColor: colorSev(p.severidad_nivel), fillOpacity: ['rechazado', 'duplicado'].includes(p.estado) ? 0.45 : 1 }}
               eventHandlers={{ click: () => setSel(p.id) }}
             >
-              <Tooltip direction="top" offset={[0, -6]} className="etiqueta-mapa">{p.tipo_dano || 'Por clasificar'}, {p.barrio}</Tooltip>
+              <Tooltip direction="top" offset={[0, -6]} className="etiqueta-mapa">{p.tipo_dano || 'Por clasificar'}, {p.barrio} · severidad {nombreNivel(p.severidad_nivel)}</Tooltip>
             </CircleMarker>
           ))}
         </MapaBase>
@@ -133,7 +138,7 @@ export default function MapaView() {
           <p className="mb-1 font-semibold">Severidad</p>
           <ul className="space-y-1">
             {[[3, 'Alta'], [2, 'Media'], [1, 'Baja'], [null, 'Sin clasificar']].map(([n, t]) => (
-              <li key={t} className="flex items-center gap-2"><span className="h-3 w-3 rounded-full ring-2 ring-white" style={{ background: COLOR_SEV[n] }} aria-hidden />{t}</li>
+              <li key={t} className="flex items-center gap-2"><span className="h-3 w-3 rounded-full ring-2 ring-white" style={{ background: colorSev(n) }} aria-hidden />{t}</li>
             ))}
             {f.grupos && <li className="flex items-center gap-2"><span className="grid h-4 w-4 place-items-center rounded-full bg-tinta text-[9px] font-bold text-white" aria-hidden>3</span>Daños a menos de 30 m</li>}
           </ul>

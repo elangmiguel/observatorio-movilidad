@@ -88,7 +88,7 @@ function auditar(uid, accion, entidad, entidad_id, antes, despues) { d.auditoria
 const err = (estado, message, errors) => ({ __estado: estado, message, ...(errors ? { errors } : {}) });
 
 const CATALOGOS = { 'tipos-deterioro': 'tipos_deterioro', severidades: 'severidades', prioridades: 'prioridades', 'tipos-superficie': 'tipos_superficie', 'tipos-intervencion': 'tipos_intervencion', 'estados-reporte': 'estados_reporte', 'estados-intervencion': 'estados_intervencion', 'tipos-documento': 'tipos_documento', comunas: 'comunas', barrios: 'barrios', roles: 'roles', permisos: 'permisos' };
-const PERM_CAT = (t) => (['comunas', 'barrios'].includes(t) ? 'territorio.gestionar' : ['roles', 'permisos'].includes(t) ? 'roles.gestionar' : 'catalogos.gestionar');
+const PERM_CAT = (t) => (['comunas', 'barrios'].includes(t) ? 'territorio.gestionar' : t === 'roles' ? 'roles.crear_editar' : t === 'permisos' ? 'roles.gestionar' : 'catalogos.gestionar');
 
 // ---- API
 async function api(metodo, partes, q, cuerpo, u) {
@@ -223,6 +223,7 @@ async function api(metodo, partes, q, cuerpo, u) {
     if (!b && metodo === 'GET') { const filas = d[t].map((f) => { const { geometria, _centro, ...resto } = f; return resto; }); return q.get('todos') ? filas : paginar(filas, q); }
     if (b && metodo === 'GET') { const f = d[t].find((x) => String(x.id) === b); if (!f) throw err(404, 'No query results.'); return t === 'roles' ? { ...f, permisos: d.permisos_rol.filter((pr) => pr.rol_id === f.id).map((pr) => ({ ...sel(porId('permisos', pr.permiso_id), ['id', 'codigo', 'nombre', 'modulo']), pivot: { rol_id: f.id, permiso_id: pr.permiso_id } })) } : f; }
     exige(PERM_CAT(t));
+    if (!b && metodo === 'POST' && d[t].some((x) => x.codigo === cuerpo.codigo)) throw err(422, 'El valor del campo codigo ya está en uso.', { codigo: ['El valor del campo codigo ya está en uso.'] });
     if (!b && metodo === 'POST') { const f = { id: Math.max(...d[t].map((x) => x.id)) + 1, codigo: cuerpo.codigo, nombre: cuerpo.nombre, descripcion: cuerpo.descripcion ?? null, activo: true }; d[t].push(f); log.push({ ruta: `POST ${a}`, cuerpo }); return { __estado: 201, ...f }; }
     if (b && (metodo === 'PATCH' || metodo === 'PUT')) { const f = d[t].find((x) => String(x.id) === b); Object.assign(f, cuerpo); log.push({ ruta: `${metodo} ${a}/${b}`, cuerpo }); return f; }
   }

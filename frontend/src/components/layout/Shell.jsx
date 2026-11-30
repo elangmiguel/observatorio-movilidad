@@ -24,7 +24,7 @@ export const NAVEGACION = [
   ] },
   { grupo: 'Administración', items: [
     { a: '/admin/usuarios', texto: 'Usuarios', icono: Users, permiso: 'usuarios.gestionar' },
-    { a: '/admin/roles', texto: 'Roles y permisos', icono: ShieldCheck, permiso: 'roles.gestionar' },
+    { a: '/admin/roles', texto: 'Roles y permisos', icono: ShieldCheck, permiso: ['roles.gestionar', 'roles.crear_editar'] },
     { a: '/admin/catalogos', texto: 'Catálogos', icono: Tags, permiso: 'catalogos.gestionar' },
     { a: '/admin/territorio', texto: 'Barrios', icono: MapPinned, permiso: 'territorio.gestionar' },
     { a: '/admin/parametros', texto: 'Parámetros', icono: SlidersHorizontal, permiso: 'parametros.gestionar' },
@@ -61,7 +61,7 @@ function BarraLateral({ alNavegar }) {
         {/* línea de carril que recorre la navegación */}
         <span className="carril pointer-events-none absolute bottom-3 left-[22px] top-1 w-[3px]" aria-hidden />
         {NAVEGACION.map(({ grupo, items }) => {
-          const visibles = items.filter((i) => puede(i.permiso));
+          const visibles = items.filter((i) => [].concat(i.permiso).some(puede));
           if (!visibles.length) return null;
           return (
             <div key={grupo || 'principal'} className={grupo ? 'mt-5' : ''}>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useConsulta, useAccion, useCatalogos } from '../controllers/useConsulta.js';
+import { useConsulta, useAccion, useCatalogos, useCambiosSinGuardar } from '../controllers/useConsulta.js';
 import { PanelLateral, Boton, Campo, Selector, Aviso, Cargando, Prioridad, useAvisos } from './ui/ui.jsx';
 import { prioridadSugerida, PESOS } from '../models/priorizacion.model.js';
 import { numero, idCorto } from '../models/formato.js';
@@ -9,7 +9,7 @@ const NOMBRES = { severidad: 'Severidad validada', area: 'Área del daño', conc
 export default function PanelPriorizar({ reporte, abierto, alCerrar }) {
   const cat = useCatalogos();
   const avisar = useAvisos();
-  const { ejecutar, enviando, error, erroresCampo } = useAccion();
+  const { ejecutar, enviando, errorGeneral, erroresCampo } = useAccion(['prioridad_id']);
   const { datos: pts } = useConsulta(abierto ? `reportes/${reporte.id}/puntaje` : null, undefined, { activo: abierto });
   const [prioridad, setPrioridad] = useState('');
   const [justificacion, setJustificacion] = useState('');
@@ -18,6 +18,7 @@ export default function PanelPriorizar({ reporte, abierto, alCerrar }) {
   const cambia = sugerida && prioridad && Number(prioridad) !== sugerida.id;
   const faltaJustificacion = cambia && !justificacion.trim();
 
+  useCambiosSinGuardar({ prioridad, justificacion });
   const guardar = async () => {
     if (faltaJustificacion) return;
     await ejecutar((api) => api.post(`reportes/${reporte.id}/priorizacion`, { prioridad_id: Number(prioridad), puntaje: pts.total, criterios: pts.criterios, justificacion }));
@@ -69,7 +70,7 @@ export default function PanelPriorizar({ reporte, abierto, alCerrar }) {
           <Campo etiqueta="Justificación" opcional={!cambia} error={faltaJustificacion ? 'Explica por qué no usas la prioridad sugerida.' : null} ayuda="Queda en el historial de priorización.">
             {(p) => <textarea {...p} rows={3} className="control" value={justificacion} onChange={(e) => setJustificacion(e.target.value)} placeholder="Por ejemplo: vía de acceso al hospital." />}
           </Campo>
-          {error && !error.errores && <Aviso tono="critico">{error.message}</Aviso>}
+          {errorGeneral && <Aviso tono="critico">{errorGeneral.message}</Aviso>}
         </div>
       )}
     </PanelLateral>

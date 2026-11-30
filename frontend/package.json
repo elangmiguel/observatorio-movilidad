@@ -10,7 +10,8 @@
     "imitacion": "node pruebas/backend-imitacion.mjs 5199",
     "build": "vite build",
     "build:archivo": "vite build --mode archivo",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test pruebas/severidad.test.mjs pruebas/revision-demo.test.mjs pruebas/modo-real.test.mjs pruebas/estados-reales.test.mjs pruebas/estado-tras-rechazo.test.mjs pruebas/roles-crear-editar.test.mjs"
   },
   "dependencies": {
     "@fontsource/overpass": "5.1.1",

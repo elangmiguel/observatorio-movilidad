@@ -10,95 +10,15 @@
 // Lo que el backend todavía no tiene (tipos de vía, parámetros del sistema, marca de exportado)
 // se guarda solo en este navegador y la interfaz lo dice.
 
-import { CONFIG } from '../config.js';
 import { ErrorApi } from './error.js';
 import { supabaseAuth } from './supabaseAuth.js';
 import { ejecutarRuta } from './apiDemo.js';
 import { almacen } from './almacen.js';
-import { CATALOGOS } from '../data/catalogos.js';
+import { http, listaDe, todasLasPaginas, enLotes } from './http.js';
+import { LOCAL, leerLocal, guardarLocal, baseVacia } from './datosLocales.js';
+import { num, conf, dia, definidos, nulo, numONulo, resolverSeveridadId } from './conversiones.js';
 
-// ---------------------------------------------------------------- HTTP
-const limpio = (q) => Object.entries(q || {}).filter(([, v]) => v !== undefined && v !== null && v !== '');
-
-function mensajeLaravel(d, estado) {
-  if (d?.errors && typeof d.errors === 'object') {
-    const primero = Object.values(d.errors).flat()[0];
-    if (primero) return String(primero);
-  }
-  if (d?.message && !/^Server Error$/i.test(d.message)) return d.message;
-  if (estado === 401) return 'El backend no aceptó tu sesión (401).';
-  if (estado === 403) return 'No tienes permiso para esta acción.';
-  if (estado === 404) return 'No se encontró el recurso en el backend (404).';
-  if (estado === 405) return 'El backend no permite esta operación (405).';
-  if (estado >= 500) return `El servidor respondió con un error (${estado}). Revisa storage/logs/laravel.log en el backend.`;
-  return `Error ${estado} del backend.`;
-}
-
-export async function http(metodo, ruta, { query, cuerpo, formulario } = {}) {
-  const token = await supabaseAuth.token();
-  if (!token) throw new ErrorApi(401, 'Tu sesión terminó. Vuelve a iniciar sesión.');
-  const qs = limpio(query).length ? `?${new URLSearchParams(limpio(query))}` : '';
-  const headers = { Accept: 'application/json', Authorization: `Bearer ${token}` };
-  let body;
-  if (formulario) body = formulario;
-  else if (cuerpo !== undefined) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(cuerpo); }
-  let res;
-  try {
-    res = await fetch(`${CONFIG.apiUrl}/${ruta}${qs}`, { method: metodo, headers, body });
-  } catch {
-    throw new ErrorApi(0, `No se pudo conectar con el backend en ${CONFIG.apiUrl}. Revisa que el servidor esté encendido, que la dirección sea correcta y que permita CORS.`);
-  }
-  if (res.status === 204) return null;
-  const texto = await res.text();
-  let datos = null;
-  try { datos = texto ? JSON.parse(texto) : null; } catch { datos = null; }
-  if (!res.ok) throw new ErrorApi(res.status, mensajeLaravel(datos, res.status), datos?.errors || null);
-  if (datos === null && texto && /<html/i.test(texto)) throw new ErrorApi(502, 'El backend devolvió una página HTML en lugar de JSON. Revisa que la URL termine en /api.');
-  return datos;
-}
-
-const listaDe = (r) => (Array.isArray(r) ? r : Array.isArray(r?.data) ? r.data : []);
-
-/** Recorre un listado paginado de Laravel (paginate) hasta la última página o hasta `maximo` páginas. */
-async function todasLasPaginas(ruta, query = {}, maximo = 20) {
-  const primera = await http('GET', ruta, { query: { ...query, por_pagina: 100, page: 1 } });
-  if (Array.isArray(primera)) return primera;
-  const filas = [...listaDe(primera)];
-  const ultima = Math.min(Number(primera?.last_page) || 1, maximo);
-  for (let p = 2; p <= ultima; p++) filas.push(...listaDe(await http('GET', ruta, { query: { ...query, por_pagina: 100, page: p } })));
-  return filas;
-}
-
-async function enLotes(items, tam, fn) {
-  const salida = [];
-  for (let i = 0; i < items.length; i += tam) salida.push(...(await Promise.all(items.slice(i, i + tam).map(fn))));
-  return salida;
-}
-
-// ---------------------------------------------------------------- Datos locales (lo que el backend no guarda)
-const LOCAL = { parametros: 'observatorio-real-parametros', tipoVia: 'observatorio-real-tipo-via', exportados: 'observatorio-real-exportados' };
-const leerLocal = (k, def) => { try { const t = localStorage.getItem(k); return t ? JSON.parse(t) : def; } catch { return def; } };
-const guardarLocal = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* solo memoria */ } };
-
-const PARAMETROS_BASE = [
-  ['gps.precision_maxima_m', '20', 'entero', 'm', 'Por encima de este error, la ubicación del reporte se marca como poco confiable.'],
-  ['mapa.radio_agrupacion_m', '30', 'entero', 'm', 'Radio para agrupar daños cercanos en el mapa y en la priorización.'],
-  ['ia.umbral_confianza', '0.70', 'decimal', null, 'Por debajo de este valor, la clasificación de IA exige revisión humana.'],
-  ['exif.distancia_maxima_m', '50', 'entero', 'm', 'Por encima de esta distancia entre el GPS y el EXIF, el reporte pasa a revisión.'],
-].map(([codigo, valor, tipo_dato, unidad, descripcion], i) => ({ id: i + 1, codigo, valor, tipo_dato, unidad, descripcion, actualizado_por_usuario_id: null, actualizado_en: null, _local: true }));
-
-function baseVacia() {
-  const guardados = leerLocal(LOCAL.parametros, {});
-  return {
-    roles: [], permisos: [], permisos_rol: [], tipos_documento: [], tipos_dano: [], tipos_superficie: [], severidades: [], prioridades: [],
-    tipos_intervencion: [], estados_reporte: [], estados_intervencion: [], comunas: [], barrios: [],
-    tipos_via: CATALOGOS.tipos_via.filas.map((f) => ({ ...f, _local: true })),
-    parametros_sistema: PARAMETROS_BASE.map((p) => ({ ...p, ...(guardados[p.codigo] || {}) })),
-    usuarios: [], usuarios_roles: [], auth_users: [], dispositivos: [],
-    reportes: [], fotografias: [], clasificaciones_ia: [], validaciones: [], reportes_historial: [], sincronizaciones: [], priorizaciones: [],
-    intervenciones: [], intervenciones_reportes: [], intervenciones_historial: [], evidencias_intervencion: [], auditoria: [],
-  };
-}
+export { http };
 
 // ---------------------------------------------------------------- Estado del espejo
 let db = baseVacia();
@@ -106,6 +26,7 @@ let perfil = null; // { usuario, codigosRol, permisos:Set, rolesFilas, leido }
 const grupos = new Map(); // nombre -> { vence, promesa }
 const detalles = new Map(); // 'reporte:id' | 'intervencion:id' -> { vence, promesa }
 const TTL_GRUPO = 60000;
+let generacion = 0; // sube con cada escritura: una lectura que empezó antes ya no puede pisar datos más nuevos
 const TTL_DETALLE = 30000;
 
 export function reiniciar() {
@@ -115,10 +36,6 @@ export function reiniciar() {
   detalles.clear();
 }
 
-const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
-const conf = (v) => { const n = num(v); return n == null ? null : n > 1 ? n / 100 : n; };
-const dia = (v) => (v ? String(v).slice(0, 10) : null);
-const definidos = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
 const idPor = (tabla, codigo) => (codigo == null ? null : db[tabla].find((x) => x.codigo === codigo)?.id ?? null);
 
 function upsert(tabla, fila, base = {}) {
@@ -146,6 +63,8 @@ const ALIAS = {
   'reportes.rechazar': ['reportes.marcar_duplicado'],
   // Parámetros del sistema no existen en el backend: quien gestiona catálogos los ajusta en este navegador.
   'catalogos.gestionar': ['parametros.gestionar'],
+  // Hasta que el backend tenga roles.crear_editar, quien gestiona roles puede crearlos y editarlos.
+  'roles.gestionar': ['roles.crear_editar'],
 };
 
 async function obtenerPerfil(forzar = false) {
@@ -174,13 +93,70 @@ const BASE_REPORTE = {
   estado_completitud: 'completo', reporte_principal_id: null, recibido_en: null, exportado_en: null, cancelado_en: null, eliminado_en: null,
 };
 
-const CODIGOS_CANCELADO = ['cancelado', 'cancelada'];
+// El backend puede mandar el estado como id, código ("en_revision"), nombre ("En revisión", "EN REVISIÓN")
+// u objeto {id, codigo, nombre}. Todo se reduce a un código canónico para no perder el cambio de estado.
+const sinTildes = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+const ALIAS_ESTADO = { recibida: 'recibido', revision: 'en_revision', aprobada: 'aprobado', rechazada: 'rechazado', duplicada: 'duplicado', cancelada: 'cancelado', anulado: 'cancelado', anulada: 'cancelado' };
+export const codigoCanonico = (v) => { const n = sinTildes(v); return ALIAS_ESTADO[n] || n; };
+const esCodigoCancelado = (v) => codigoCanonico(v) === 'cancelado';
+
+const avisados = new Set();
+/** Fila del catálogo de estados que corresponde a lo que mandó el backend (id, código, nombre u objeto). */
+function resolverEstado(id, estado) {
+  const lista = db.estados_reporte;
+  const obj = estado && typeof estado === 'object' ? estado : null;
+  const porId = (x) => (x == null || x === '' ? undefined : lista.find((e) => String(e.id) === String(x)));
+  let fila = porId(id) ?? porId(obj?.id);
+  if (!fila) {
+    const claves = [obj?.codigo, obj?.nombre, typeof estado === 'string' ? estado : null].filter(Boolean).map(codigoCanonico);
+    if (claves.length) fila = lista.find((e) => claves.includes(codigoCanonico(e.codigo)) || claves.includes(codigoCanonico(e.nombre)));
+  }
+  const crudo = obj ? (obj.codigo ?? obj.nombre ?? obj.id) : (estado ?? id);
+  if (!fila && crudo != null && lista.length && !avisados.has(String(crudo))) {
+    avisados.add(String(crudo));
+    console.warn('[observatorio] El backend mandó un estado de reporte que no está en el catálogo estados-reporte:', crudo);
+  }
+  return fila || null;
+}
+const idEstado = (id, estado) => resolverEstado(id, estado)?.id ?? id ?? (estado && typeof estado === 'object' ? estado.id : undefined) ?? undefined;
+const codigoEstado = (f) => codigoCanonico(resolverEstado(f.estado_reporte_id, f.estado_reporte)?.codigo ?? (typeof f.estado_reporte === 'string' ? f.estado_reporte : f.estado_reporte?.codigo));
 
 /** Un reporte cancelado por el ciudadano trae `cancelado_en` o pasa a un estado "cancelado" del catálogo. */
 function marcarCancelado(fila) {
   if (fila.cancelado_en) return;
-  const codigo = db.estados_reporte.find((e) => e.id === fila.estado_reporte_id)?.codigo;
-  if (CODIGOS_CANCELADO.includes(codigo)) fila.cancelado_en = fila.actualizado_en || fila.recibido_en || new Date().toISOString();
+  const codigo = db.estados_reporte.find((e) => String(e.id) === String(fila.estado_reporte_id))?.codigo;
+  if (esCodigoCancelado(codigo)) fila.cancelado_en = fila.actualizado_en || fila.recibido_en || new Date().toISOString();
+}
+
+/** Relee el reporte al servidor y deja la copia local igual a lo que éste responde. Devuelve el código de estado real. */
+// Si el servidor todavía no refleja el cambio (réplica, caché o cola), se reintenta unos segundos antes de rendirse.
+const ESPERAS_CONFIRMACION = [0, 600, 1500, 3000];
+export const _ajustes = { esperas: ESPERAS_CONFIRMACION }; // las pruebas lo acortan
+async function verificarEstado(reporteId, esperado = null) {
+  let real = null;
+  for (const espera of _ajustes.esperas) {
+    if (espera) await new Promise((r) => setTimeout(r, espera));
+    try {
+      const d = await http('GET', `reportes/${reporteId}`);
+      deReporteModelo(d);
+      const fila = db.reportes.find((x) => x.id === reporteId);
+      const e = db.estados_reporte.find((x) => String(x.id) === String(fila?.estado_reporte_id));
+      real = e ? codigoCanonico(e.codigo) : null;
+    } catch {
+      return real; // no se pudo comprobar: se queda con lo que respondió la escritura
+    }
+    if (!esperado || real === esperado) break;
+  }
+  return real;
+}
+const conEstado = (r, estado) => ({ ...(r && typeof r === 'object' ? r : {}), _estado_servidor: estado });
+
+/** Después de una escritura se refleja el estado nuevo de inmediato; la siguiente lectura del backend manda. */
+function fijarEstadoLocal(reporteId, codigo, respuesta) {
+  const fila = db.reportes.find((x) => x.id === reporteId);
+  if (!fila) return;
+  const e = resolverEstado(respuesta?.estado_reporte_id ?? respuesta?.reporte?.estado_reporte_id, respuesta?.estado_reporte ?? respuesta?.reporte?.estado_reporte) || resolverEstado(null, codigo);
+  if (e) fila.estado_reporte_id = e.id;
 }
 
 function guardarReporte(r) {
@@ -205,12 +181,12 @@ function guardarReporte(r) {
 
 /** Resumen de v_reportes_consolidados: severidad, tipo, prioridad y atención efectivos. */
 function efectivo(f) {
-  const sevId = f.severidad_id ?? idPor('severidades', f.severidad);
+  const sevId = resolverSeveridadId(f, db.severidades);
   const prioId = f.prioridad_id ?? idPor('prioridades', f.prioridad) ?? db.prioridades.find((p) => p.nombre === f.prioridad)?.id ?? null;
   return {
     severidad_id: sevId ?? null,
     tipo_dano_id: f.tipo_deterioro_id ?? null,
-    validado: !!f.validacion_id || ['aprobado', 'corregido'].includes(f.decision_validacion) || f.estado_reporte === 'aprobado',
+    validado: !!f.validacion_id || ['aprobado', 'corregido'].includes(f.decision_validacion) || codigoEstado(f) === 'aprobado',
     prioridad_id: prioId,
     puntaje: num(f.puntaje),
     estado_atencion: f.estado_atencion ?? null,
@@ -225,12 +201,13 @@ function deFilaConsolidada(f, geometria) {
     id: f.id, codigo_local: f.codigo_local, usuario_id: f.usuario_id,
     latitud: f.latitud ?? coords?.[1], longitud: f.longitud ?? coords?.[0], precision_gps_m: num(f.precision_gps_m),
     capturado_en: f.fecha_captura ?? f.capturado_en, recibido_en: f.recibido_en, via_sector: f.via_sector, punto_referencia: f.punto_referencia,
-    comuna_id: f.comuna_id, barrio_id: f.barrio_id, estado_reporte_id: f.estado_reporte_id ?? idPor('estados_reporte', f.estado_reporte),
+    comuna_id: f.comuna_id, barrio_id: f.barrio_id, estado_reporte_id: idEstado(f.estado_reporte_id, f.estado_reporte),
     estado_ia: f.estado_ia, reporte_principal_id: f.reporte_principal_id,
     actualizado_en: f.actualizado_en,
-    cancelado_en: f.cancelado_en ?? (CODIGOS_CANCELADO.includes(f.estado_reporte) ? (f.actualizado_en || f.recibido_en) : undefined),
+    cancelado_en: f.cancelado_en ?? (esCodigoCancelado(codigoEstado(f)) ? (f.actualizado_en || f.recibido_en) : undefined),
   });
   r._efectivo = efectivo(f);
+  r._efectivo_en = Date.now(); // sello: lo que dice la bandeja es lo más reciente del servidor hasta que se pida el detalle
   if (detalleVigente(`reporte:${r.id}`)) return r;
   if (f.fotografia_id) {
     upsert('fotografias', { id: f.fotografia_id, reporte_id: r.id, es_principal: true }, { _sintetica: true });
@@ -255,7 +232,7 @@ function deReporteModelo(d) {
     capturado_en: d.fecha_captura ?? d.capturado_en, recibido_en: d.recibido_en, via_sector: d.via_sector, barrio_reportado: d.barrio_reportado,
     punto_referencia: d.punto_referencia, comuna_id: d.comuna_id, barrio_id: d.barrio_id, tipo_dano_id: d.tipo_deterioro_id,
     tipo_superficie_id: d.tipo_superficie_id, descripcion_ciudadano: d.descripcion_ciudadano,
-    estado_reporte_id: d.estado_reporte_id ?? d.estado_reporte?.id, estado_ia: d.estado_ia, reporte_principal_id: d.reporte_principal_id,
+    estado_reporte_id: idEstado(d.estado_reporte_id, d.estado_reporte), estado_ia: d.estado_ia, reporte_principal_id: d.reporte_principal_id,
     actualizado_en: d.actualizado_en, cancelado_en: d.cancelado_en,
   });
   persona(d.usuario);
@@ -358,13 +335,17 @@ const CARGAS = {
     const tablas = Object.keys(CATALOGO_BACKEND);
     const res = await Promise.all(tablas.map((t) => http('GET', CATALOGO_BACKEND[t], { query: { todos: 1 } }).then(listaDe).catch(() => null)));
     tablas.forEach((t, i) => { if (res[i]) db[t] = res[i].map((f) => ({ ...f, ...(t === 'comunas' ? { geometria: null } : {}) })); });
+    // Las pestañas de la bandeja comparan códigos en minúscula y sin tildes ("en_revision", "rechazado"...).
+    db.estados_reporte = db.estados_reporte.map((e) => ({ ...e, codigo: codigoCanonico(e.codigo ?? e.nombre) }));
   },
 
   async reportes() {
+    const gen = generacion;
     const vistos = new Set();
     let hayListado = false;
     if (puede('reportes.ver_todos')) {
       const filas = await todasLasPaginas('reportes');
+      if (gen !== generacion) return; // hubo una escritura mientras se leía: esta copia ya es vieja
       filas.forEach((f) => { deFilaConsolidada(f); vistos.add(f.id); });
       hayListado = true;
     } else if (puede('mapa.ver')) {
@@ -492,6 +473,8 @@ const asegurarReporte = (id) => asegurarDetalle(`reporte:${id}`, async () => {
   }
   // Ya hay datos detallados: el resumen de la bandeja solo queda como respaldo.
   historialDe(r);
+  const fila = db.reportes.find((x) => x.id === id);
+  if (fila) fila._detalle_en = Date.now();
 });
 
 const asegurarIntervencion = (id) => asegurarDetalle(`intervencion:${id}`, async () => {
@@ -568,13 +551,12 @@ export async function solicitar(metodo, url, { query = {}, body = null } = {}) {
 
 // ---------------------------------------------------------------- Escrituras
 function vencer(nombres, { reporte, intervencion } = {}) {
+  generacion++;
   for (const n of [...nombres, 'auditoria']) grupos.delete(n);
   if (reporte) [].concat(reporte).forEach((id) => detalles.delete(`reporte:${id}`));
   if (intervencion) detalles.delete(`intervencion:${intervencion}`);
 }
 
-const nulo = (v) => (v === '' || v === undefined ? null : v);
-const numONulo = (v) => (v === '' || v === null || v === undefined ? null : Number(v));
 
 /** Pasa las medidas del formulario (cm) a las del deterioro del backend (INVÍAS: m, mm, m²). */
 function deteriorosDe(b) {
@@ -603,6 +585,27 @@ const CATALOGO_RUTA_REAL = {
   'tipos-intervencion': 'tipos-intervencion', 'estados-reporte': 'estados-reporte', 'estados-intervencion': 'estados-intervencion', comunas: 'comunas', barrios: 'barrios', roles: 'roles', permisos: 'permisos',
 };
 
+/**
+ * Deja la validación recién guardada como la vigente en la copia local, sin esperar a que se vuelva a pedir
+ * el detalle. Así el mapa y los listados no siguen mostrando la severidad anterior o la de la IA.
+ * Cuando se recarga el detalle del reporte, esta fila se reemplaza por la que devuelve el servidor.
+ */
+function aplicarValidacionLocal(reporteId, b, respuesta) {
+  const sevId = numONulo(b.severidad_id);
+  if (b.decision === 'rechazado' || sevId == null) return;
+  const resp = respuesta?.validacion || respuesta || {};
+  db.validaciones.forEach((v) => { if (v.reporte_id === reporteId) v.es_vigente = false; });
+  db.validaciones.push({
+    id: resp.id ?? `local:${reporteId}:${Date.now()}`, reporte_id: reporteId, usuario_id: perfil?.usuario?.id ?? null,
+    clasificacion_ia_id: nulo(b.clasificacion_ia_id), decision: b.decision, tipo_dano_id: numONulo(b.tipo_dano_id), severidad_id: sevId,
+    tipo_superficie_id: numONulo(b.tipo_superficie_id), largo_cm: numONulo(b.largo_cm), ancho_cm: numONulo(b.ancho_cm), profundidad_cm: numONulo(b.profundidad_cm),
+    area_cm2: null, coincide_con_ia: null, motivo_rechazo: null, observacion: nulo(b.observacion), es_vigente: true,
+    validado_en: resp.validado_en || new Date().toISOString(), deterioros: [], _local: true,
+  });
+  const fila = db.reportes.find((x) => x.id === reporteId);
+  if (fila) fila._detalle_en = Date.now();
+}
+
 async function escribir(metodo, url, b) {
   const p = url.split('?')[0].split('/').filter(Boolean);
   const [a0, a1, a2, a3] = p;
@@ -610,13 +613,25 @@ async function escribir(metodo, url, b) {
   // --- Reportes
   if (a0 === 'reportes' && a2 === 'revision') {
     const r = await http('POST', `reportes/${a1}/revision`);
+    fijarEstadoLocal(a1, 'en_revision', r);
+    const real = await verificarEstado(a1);
     vencer(['reportes'], { reporte: a1 });
-    return r;
+    return conEstado(r, real);
   }
   if (a0 === 'reportes' && a2 === 'duplicado') {
     const r = await http('POST', `reportes/${a1}/duplicado`, { cuerpo: { reporte_principal_id: b.reporte_principal_id } });
+    fijarEstadoLocal(a1, 'duplicado', r);
+    const real = await verificarEstado(a1, 'duplicado');
     vencer(['reportes'], { reporte: [a1, b.reporte_principal_id] });
-    return r;
+    return conEstado(r, real);
+  }
+  if (a0 === 'reportes' && a2 === 'restaurar') {
+    const r = await http('POST', `reportes/${a1}/restaurar`);
+    fijarEstadoLocal(a1, 'en_revision', r);
+    db.validaciones.forEach((v) => { if (v.reporte_id === a1) v.es_vigente = false; });
+    const real = await verificarEstado(a1, 'en_revision');
+    vencer(['reportes'], { reporte: a1 });
+    return conEstado(r, real);
   }
   if (a0 === 'reportes' && a2 === 'validaciones') {
     if (b.decision === 'duplicado') return escribir('POST', `reportes/${a1}/duplicado`, b);
@@ -630,8 +645,11 @@ async function escribir(metodo, url, b) {
       deterioros: b.decision === 'rechazado' ? undefined : deteriorosDe(b),
     });
     const r = await http('POST', `reportes/${a1}/validaciones`, { cuerpo });
+    aplicarValidacionLocal(a1, b, r);
+    fijarEstadoLocal(a1, b.decision === 'rechazado' ? 'rechazado' : 'aprobado', r);
+    const real = await verificarEstado(a1, b.decision === 'rechazado' ? 'rechazado' : 'aprobado');
     vencer(['reportes'], { reporte: a1 });
-    return r;
+    return conEstado(r, real);
   }
   if (a0 === 'reportes' && a2 === 'priorizacion') {
     const r = await http('POST', `reportes/${a1}/priorizacion`, { cuerpo: definidos({ prioridad_id: Number(b.prioridad_id), puntaje: numONulo(b.puntaje) ?? undefined, justificacion: nulo(b.justificacion) ?? undefined }) });

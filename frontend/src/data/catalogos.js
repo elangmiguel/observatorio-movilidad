@@ -147,6 +147,7 @@ const MATRIZ = [
   ['territorio.gestionar', 'Gestionar territorio', 'administracion', ['administrador']],
   ['parametros.gestionar', 'Gestionar parámetros', 'administracion', ['administrador']],
   ['auditoria.ver', 'Ver auditoría', 'administracion', ['administrador']],
+  ['roles.crear_editar', 'Crear y editar roles', 'administracion', ['administrador']],
 ];
 
 export const PERMISOS = MATRIZ.map(([codigo, nombre, modulo], i) => ({ id: i + 1, codigo, nombre, descripcion: null, modulo }));

@@ -30,7 +30,7 @@ const CATALOGO_RUTA = {
 export function permisosDe(db, usuarioId) {
   const roles = db.usuarios_roles.filter((ur) => ur.usuario_id === usuarioId && !ur.revocado_en).map((ur) => ur.rol_id);
   const permisos = new Set(
-    db.permisos_rol.filter((pr) => roles.includes(pr.rol_id)).map((pr) => db.permisos.find((p) => p.id === pr.permiso_id)?.codigo),
+    db.permisos_rol.filter((pr) => roles.includes(pr.rol_id) && db.roles.find((r) => r.id === pr.rol_id)?.activo !== false).map((pr) => db.permisos.find((p) => p.id === pr.permiso_id)?.codigo),
   );
   return { roles: roles.map((id) => db.roles.find((r) => r.id === id)), permisos };
 }
@@ -332,6 +332,17 @@ ruta('POST', 'reportes/:reporte/duplicado', 'reportes.marcar_duplicado', (ctx) =
   r.reporte_principal_id = principal.id;
   cambiarEstadoReporte(ctx, r, 'duplicado', 'Marcado como duplicado.');
   registrarAuditoria(ctx, 'marcar_duplicado', 'reportes', r.id, { reporte_principal_id: null }, { reporte_principal_id: principal.id });
+  almacen.guardar();
+  return r;
+});
+
+// Deshace un rechazo hecho por error: el reporte vuelve a "En revisión" y la validación de rechazo pasa al historial.
+ruta('POST', 'reportes/:reporte/restaurar', 'reportes.rechazar', (ctx) => {
+  const r = reporteO404(ctx);
+  if (codDe(ctx.db, 'estados_reporte', r.estado_reporte_id) !== 'rechazado') throw new ErrorApi(409, 'Solo se pueden restaurar reportes rechazados.');
+  ctx.db.validaciones.filter((v) => v.reporte_id === r.id && v.es_vigente).forEach((v) => (v.es_vigente = false));
+  cambiarEstadoReporte(ctx, r, 'en_revision', 'Restaurado tras un rechazo.');
+  registrarAuditoria(ctx, 'restaurar', 'reportes', r.id, { estado: 'rechazado' }, { estado: 'en_revision' });
   almacen.guardar();
   return r;
 });
@@ -777,7 +788,8 @@ ruta('POST', 'reportes/exportar', 'reportes.exportar', (ctx) => {
 });
 
 // Catálogos y territorio (rutas genéricas: van al final para no capturar las rutas anteriores)
-const permisoEscritura = (tabla) => (['comunas', 'barrios'].includes(tabla) ? 'territorio.gestionar' : ['roles', 'permisos'].includes(tabla) ? 'roles.gestionar' : 'catalogos.gestionar');
+// Crear y editar roles (nombre, descripción, activo) tiene su propio permiso; qué puede hacer cada rol sigue siendo roles.gestionar.
+const permisoEscritura = (tabla) => (['comunas', 'barrios'].includes(tabla) ? 'territorio.gestionar' : tabla === 'roles' ? 'roles.crear_editar' : tabla === 'permisos' ? 'roles.gestionar' : 'catalogos.gestionar');
 ruta('GET', ':catalogo', null, (ctx) => {
   const tabla = CATALOGO_RUTA[ctx.params.catalogo];
   if (!tabla) throw new ErrorApi(404, 'Recurso no encontrado.');
@@ -796,6 +808,7 @@ ruta('POST', ':catalogo', (ctx) => ctx.puede(permisoEscritura(CATALOGO_RUTA[ctx.
   const b = ctx.body;
   if (!b.codigo || !b.nombre) errorValidacion({ codigo: !b.codigo ? ['El código es obligatorio.'] : undefined, nombre: !b.nombre ? ['El nombre es obligatorio.'] : undefined });
   if (ctx.db[tabla].some((f) => f.codigo === b.codigo)) errorValidacion({ codigo: ['Ese código ya existe; los códigos no se repiten.'] });
+  if (tabla === 'roles' && !/^[a-z][a-z0-9_]{2,39}$/.test(b.codigo)) errorValidacion({ codigo: ['Usa de 3 a 40 caracteres: minúsculas, números y guion bajo, empezando por una letra.'] });
   const fila = { id: Math.max(...ctx.db[tabla].map((f) => f.id)) + 1, codigo: b.codigo, nombre: b.nombre, descripcion: b.descripcion || null, activo: true };
   if (['severidades', 'prioridades', 'tipos_via'].includes(tabla)) fila.nivel = b.nivel === '' || b.nivel == null ? null : Number(b.nivel);
   ctx.db[tabla].push(fila);
@@ -807,6 +820,10 @@ ruta('PATCH', ':catalogo/:id', (ctx) => ctx.puede(permisoEscritura(CATALOGO_RUTA
   const tabla = CATALOGO_RUTA[ctx.params.catalogo];
   const fila = ctx.db[tabla]?.find((f) => String(f.id) === ctx.params.id);
   if (!fila) throw new ErrorApi(404, 'Registro no encontrado.');
+  if (tabla === 'roles') {
+    if ('nombre' in ctx.body && !String(ctx.body.nombre || '').trim()) errorValidacion({ nombre: ['El nombre es obligatorio.'] });
+    if (fila.codigo === 'administrador' && ctx.body.activo === false) errorValidacion({ activo: ['El rol Administrador no se puede desactivar: nadie podría volver a gestionar el sistema.'] });
+  }
   const antes = {};
   for (const k of ['nombre', 'descripcion', 'nivel', 'activo', 'activa']) if (k in ctx.body) { antes[k] = fila[k]; fila[k] = ctx.body[k]; }
   registrarAuditoria(ctx, 'actualizar', tabla, fila.id, antes, Object.fromEntries(Object.keys(antes).map((k) => [k, fila[k]])));

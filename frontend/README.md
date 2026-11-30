@@ -27,7 +27,10 @@ Abre http://localhost:5173.
 npm run build          # versión para publicar en un hosting, en dist/
 npm run build:archivo  # regenera dist-archivo/index.html
 npm run preview        # sirve dist/ en local
+npm test               # pruebas automáticas (severidad, revisión de reportes, modo real simulado)
 ```
+
+Si `node_modules` quedó dañado (por ejemplo al copiarlo entre equipos), bórralo y vuelve a correr `npm install`.
 
 ## Los dos modos
 
@@ -65,7 +68,7 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 | Sesión | `GET me` |
 | Catálogos | `GET tipos-deterioro, severidades, prioridades, tipos-superficie, tipos-intervencion, estados-reporte, estados-intervencion, tipos-documento, comunas, barrios, roles, permisos` (con `?todos=1`), `POST`/`PATCH` para editar |
 | Bandeja y detalle | `GET reportes`, `GET reportes/mis-reportes`, `GET reportes/{id}`, `GET reportes/{id}/fotografias`, `GET reportes/{id}/validaciones`, `GET reportes/{id}/priorizaciones`, `GET fotografias/{id}` |
-| Revisión técnica | `POST reportes/{id}/revision`, `POST reportes/{id}/validaciones` (con `deterioros[]` en medidas INVÍAS), `POST reportes/{id}/duplicado`, `POST deterioros/sugerir-gravedad` |
+| Revisión técnica | `POST reportes/{id}/revision`, `POST reportes/{id}/validaciones` (con `deterioros[]` en medidas INVÍAS), `POST reportes/{id}/duplicado`, `POST reportes/{id}/restaurar` (deshace un rechazo; **el backend debe crearla**), `POST deterioros/sugerir-gravedad` |
 | Mapa | `GET mapa/reportes` |
 | Priorización | `POST reportes/{id}/priorizacion` |
 | Intervenciones | `GET`/`POST intervenciones`, `GET`/`PUT intervenciones/{id}`, `POST intervenciones/{id}/estado`, `POST`/`DELETE intervenciones/{id}/reportes`, `GET`/`POST intervenciones/{id}/evidencias` (foto en `multipart/form-data`) |
@@ -135,9 +138,13 @@ src/
   views/           Pantallas (V). AccesoViews: registro y contraseñas. InicioPublicoView: página pública
   controllers/     Hooks: sesión (useSesion), consultas y acciones (useConsulta)
   models/          Reglas de negocio: validaciones, transiciones, puntaje, formatos
+    severidadEfectiva.js  Regla única de qué severidad y tipo de daño muestra un reporte
   services/
     api.js            Punto único de acceso: elige el modo real o el demo
-    apiReal.js        Llamadas al backend Laravel y copia en memoria para los cálculos
+    apiReal.js        Copia en memoria, lecturas y escrituras del modo real
+    http.js           Cliente HTTP del backend: token, errores en español, listados paginados
+    datosLocales.js   Lo que el backend aún no guarda (parámetros, tipos de vía) y la base vacía
+    conversiones.js   Conversiones puras de los datos del backend
     supabaseAuth.js   Inicio de sesión, registro, recuperación y renovación del token
     apiDemo.js        API simulada (modo de prueba), con las mismas rutas y permisos
     vistas.js         Versión en JS de v_reportes_consolidados y las vistas del panorama
@@ -145,7 +152,16 @@ src/
   data/            Datos de prueba, catálogos y roles del modo demo
   components/      Interfaz: gráficos, mapa (MapaBase, BuscadorMapa), layout
   routes/          Rutas y protección por permiso
+pruebas/           Pruebas automáticas (`npm test`) y el backend de imitación
 ```
+
+## Pruebas automáticas
+
+`npm test` corre tres archivos con el ejecutor de Node (no instala nada extra):
+
+- `severidad.test.mjs`: la regla de severidad (validación, IA y resumen del servidor).
+- `revision-demo.test.mjs`: abrir revisión, aprobar, corregir, rechazar, duplicar y revalidar en modo demo.
+- `modo-real.test.mjs`: modo real contra un backend simulado; comprueba que al validar con otra severidad el mapa cambia de color.
 
 ## Lo que se trajo de la otra versión (v2)
 

@@ -6,7 +6,7 @@ import { useSesion } from '../controllers/useSesion.jsx';
 import { useConsulta, useCatalogos } from '../controllers/useConsulta.js';
 import { Encabezado, Selector, Cargando, ErrorCarga, BotonEnlace, Rombo, EstadoReporte, cx } from '../components/ui/ui.jsx';
 import { Grafico, BarrasH, Columnas, BarraSegmentada, SEV, AZUL } from '../components/charts/graficos.jsx';
-import MapaBase, { COLOR_SEV, limitesDePuntos } from '../components/mapa/MapaBase.jsx';
+import MapaBase, { colorSev, limitesDePuntos } from '../components/mapa/MapaBase.jsx';
 import FotoDano from '../components/FotoDano.jsx';
 import { entero, haceCuanto, fecha } from '../models/formato.js';
 
@@ -114,7 +114,7 @@ export default function DashboardView() {
           <div className="relative min-h-[260px] flex-1 border-t border-linea">
             <MapaBase className="absolute inset-0" limites={limitesAbiertos} zoom={13} rueda={false}>
               {abiertos.map(({ properties: p, geometry: g }) => (
-                <CircleMarker key={p.id} center={[g.coordinates[1], g.coordinates[0]]} radius={5} pathOptions={{ color: '#fff', weight: 1.5, fillColor: COLOR_SEV[p.severidad_nivel ?? null], fillOpacity: 1 }}>
+                <CircleMarker key={p.id} center={[g.coordinates[1], g.coordinates[0]]} radius={5} pathOptions={{ color: '#fff', weight: 1.5, fillColor: colorSev(p.severidad_nivel), fillOpacity: 1 }}>
                   <Tooltip direction="top" offset={[0, -4]} className="etiqueta-mapa">{p.tipo_dano || 'Por clasificar'}{p.barrio ? `, ${p.barrio}` : ''}</Tooltip>
                 </CircleMarker>
               ))}

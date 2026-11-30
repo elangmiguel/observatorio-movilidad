@@ -34,11 +34,19 @@ export function useConsulta(ruta, query, { activo = true } = {}) {
   return { datos, cargando: cargando && !datos, recargando: cargando, error, recargar: cargar };
 }
 
-/** Ejecuta una acción de escritura y expone su estado y los errores de validación (422). */
-export function useAccion() {
+/**
+ * Ejecuta una acción de escritura y expone su estado y los errores de validación (422).
+ * - Ignora un segundo envío mientras el primero sigue en curso (doble clic).
+ * - `camposVisibles`: claves que el formulario muestra junto a cada campo. Si el servidor rechaza por otro motivo
+ *   (por ejemplo "deterioros.0.severidad_id"), `errorGeneral` trae el mensaje para mostrarlo arriba del botón.
+ */
+export function useAccion(camposVisibles = []) {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState(null);
+  const enCurso = useRef(false);
   const ejecutar = useCallback(async (fn) => {
+    if (enCurso.current) return new Promise(() => {}); // envío duplicado: no hace nada
+    enCurso.current = true;
     setEnviando(true);
     setError(null);
     try {
@@ -47,11 +55,31 @@ export function useAccion() {
       setError(e);
       throw e;
     } finally {
+      enCurso.current = false;
       setEnviando(false);
     }
   }, []);
   const erroresCampo = error?.errores ? Object.fromEntries(Object.entries(error.errores).filter(([, v]) => v).map(([k, v]) => [k, [].concat(v)[0]])) : {};
-  return { ejecutar, enviando, error, erroresCampo, limpiar: () => setError(null) };
+  const tieneErrorDeCampo = Object.keys(erroresCampo).some((k) => camposVisibles.includes(k));
+  const errorGeneral = error && !tieneErrorDeCampo ? error : null;
+  return { ejecutar, enviando, error, errorGeneral, erroresCampo, limpiar: () => setError(null) };
+}
+
+/**
+ * Avisa al cerrar o recargar la pestaña si el formulario tiene cambios sin guardar.
+ * Devuelve `soltar()`: llámalo después de guardar para que no pregunte.
+ */
+export function useCambiosSinGuardar(valor) {
+  const inicial = useRef(JSON.stringify(valor));
+  const guardado = useRef(false);
+  const sucio = !guardado.current && JSON.stringify(valor) !== inicial.current;
+  useEffect(() => {
+    if (!sucio) return undefined;
+    const avisar = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', avisar);
+    return () => window.removeEventListener('beforeunload', avisar);
+  }, [sucio]);
+  return () => { guardado.current = true; };
 }
 
 /** Catálogos usados en formularios y filtros (se piden una vez y se actualizan con los cambios). */

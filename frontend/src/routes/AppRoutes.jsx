@@ -86,7 +86,7 @@ export default function AppRoutes() {
         <Route path="informes" element={<Requiere permiso="dashboard.ver"><InformesView /></Requiere>} />
         <Route path="mis-reportes" element={<Requiere permiso="reportes.ver_propios"><MisReportesView /></Requiere>} />
         <Route path="admin/usuarios" element={<Requiere permiso="usuarios.gestionar"><UsuariosView /></Requiere>} />
-        <Route path="admin/roles" element={<Requiere permiso="roles.gestionar"><RolesView /></Requiere>} />
+        <Route path="admin/roles" element={<Requiere permiso={['roles.gestionar', 'roles.crear_editar']}><RolesView /></Requiere>} />
         <Route path="admin/catalogos" element={<Requiere permiso="catalogos.gestionar"><CatalogosView /></Requiere>} />
         <Route path="admin/territorio" element={<Requiere permiso="territorio.gestionar"><TerritorioView /></Requiere>} />
         <Route path="admin/parametros" element={<Requiere permiso="parametros.gestionar"><ParametrosView /></Requiere>} />

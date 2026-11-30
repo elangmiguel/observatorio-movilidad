@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Columns3, List, AlertTriangle, Camera, MapPin, HardHat } from 'lucide-react';
 import { modo } from '../config.js';
 import { useSesion } from '../controllers/useSesion.jsx';
-import { useConsulta, useAccion, useCatalogos } from '../controllers/useConsulta.js';
+import { useConsulta, useAccion, useCatalogos, useCambiosSinGuardar } from '../controllers/useConsulta.js';
 import {
   Encabezado, Boton, Campo, Selector, PanelLateral, EstadoIntervencion, Prioridad, Severidad, Cargando, ErrorCarga, Vacio, Aviso, Chip, useAvisos, cx, ICONO_ESTADO_INTERVENCION,
 } from '../components/ui/ui.jsx';
@@ -38,7 +38,7 @@ export function PanelNuevaIntervencion({ abierto, alCerrar, preseleccion = [] })
   const cat = useCatalogos();
   const avisar = useAvisos();
   const navegar = useNavigate();
-  const { ejecutar, enviando, error, erroresCampo } = useAccion();
+  const { ejecutar, enviando, errorGeneral, erroresCampo } = useAccion(['reportes', 'tipo_intervencion_id', 'fecha_programada_fin']);
   const disponibles = useConsulta('priorizaciones', undefined, { activo: abierto });
   const responsables = useConsulta('responsables', undefined, { activo: abierto });
   const [f, setF] = useState({ reportes: preseleccion, tipo_intervencion_id: '', descripcion: '', fecha_programada_inicio: '', fecha_programada_fin: '', responsable_usuario_id: '', ejecutor: '', costo_estimado: '' });
@@ -53,6 +53,7 @@ export function PanelNuevaIntervencion({ abierto, alCerrar, preseleccion = [] })
     if (codigo) set('tipo_intervencion_id', String(cat.tipos_intervencion.find((t) => t.codigo === codigo).id));
   }, [cat, lista.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useCambiosSinGuardar(f);
   const guardar = async () => {
     const it = await ejecutar((api) => api.post('intervenciones', { ...f, tipo_intervencion_id: Number(f.tipo_intervencion_id) || null }));
     avisar(`Intervención ${it.codigo} registrada`);
@@ -97,7 +98,7 @@ export function PanelNuevaIntervencion({ abierto, alCerrar, preseleccion = [] })
           </div>
           {f.fecha_programada_inicio && f.fecha_programada_fin && <p className="rounded-control bg-[#eef0f1] px-3 py-2 text-sm text-tinta-2">Con fechas, la intervención queda directamente como programada.</p>}
           <Campo etiqueta="Descripción" opcional>{(p) => <textarea {...p} rows={2} className="control" value={f.descripcion} onChange={(e) => set('descripcion', e.target.value)} placeholder="Alcance y actividades de la obra" />}</Campo>
-          {error && !error.errores && <Aviso tono="critico">{error.message}</Aviso>}
+          {errorGeneral && <Aviso tono="critico">{errorGeneral.message}</Aviso>}
         </div>
       )}
     </PanelLateral>

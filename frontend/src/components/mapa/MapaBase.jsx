@@ -10,6 +10,10 @@ const TILE_ATTRIBUTION = import.meta.env.VITE_TILE_ATTRIBUTION
   || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 const TILE_SUBDOMINIOS = import.meta.env.VITE_TILE_SUBDOMINIOS || 'abc';
 export const COLOR_SEV = { 1: '#e39a7f', 2: '#c8553a', 3: '#86281a', null: '#9aa3aa' };
+/** Nivel 1, 2 o 3 (los demás valores se acotan; lo que no sea número queda como sin clasificar). */
+export const nivelSeguro = (n) => { const v = Number(n); return Number.isFinite(v) && v > 0 ? Math.min(3, Math.round(v)) : null; };
+export const colorSev = (n) => COLOR_SEV[nivelSeguro(n)];
+export const nombreNivel = (n) => ({ 1: 'baja', 2: 'media', 3: 'alta' }[nivelSeguro(n)] ?? 'sin clasificar');
 
 function Encuadre({ limites, centro, zoom }) {
   const map = useMap();
