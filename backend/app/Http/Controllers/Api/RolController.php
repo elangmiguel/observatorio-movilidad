@@ -52,3 +52,4 @@ class RolController extends CatalogoController
         return response()->json($this->alMostrar($rol));
     }
 }
+

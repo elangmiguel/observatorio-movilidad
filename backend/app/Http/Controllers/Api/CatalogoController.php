@@ -219,3 +219,4 @@ abstract class CatalogoController extends Controller implements HasMiddleware
         );
     }
 }
+
