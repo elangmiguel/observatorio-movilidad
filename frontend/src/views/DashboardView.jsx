@@ -115,7 +115,7 @@ export default function DashboardView() {
             <MapaBase className="absolute inset-0" limites={limitesAbiertos} zoom={13} rueda={false}>
               {abiertos.map(({ properties: p, geometry: g }) => (
                 <CircleMarker key={p.id} center={[g.coordinates[1], g.coordinates[0]]} radius={5} pathOptions={{ color: '#fff', weight: 1.5, fillColor: colorSev(p.severidad_nivel), fillOpacity: 1 }}>
-                  <Tooltip direction="top" offset={[0, -4]} className="etiqueta-mapa">{p.tipo_dano || 'Por clasificar'}{p.barrio ? `, ${p.barrio}` : ''}</Tooltip>
+                  <Tooltip direction="top" offset={[0, -4]} className="etiqueta-mapa">{p.tipo_deterioro || 'Por clasificar'}{p.barrio ? `, ${p.barrio}` : ''}</Tooltip>
                 </CircleMarker>
               ))}
             </MapaBase>
@@ -162,7 +162,7 @@ export default function DashboardView() {
                       {p.foto ? <FotoDano id={p.foto.id} tipo={p.foto._demo_tipo} /> : <div className="grid h-full place-items-center text-xs text-tinta-3">Sin foto</div>}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold">{p.tipo_dano || 'Tipo por clasificar'}{p.via_sector ? <span className="font-normal text-tinta-2">, {p.via_sector}</span> : null}</p>
+                      <p className="truncate font-semibold">{p.tipo_deterioro || 'Tipo por clasificar'}{p.via_sector ? <span className="font-normal text-tinta-2">, {p.via_sector}</span> : null}</p>
                       <p className="truncate text-sm text-tinta-2">{p.barrio ? `${p.barrio}. ` : ''}{haceCuanto(p.capturado_en)}</p>
                     </div>
                     <EstadoReporte estado={p.estado} />

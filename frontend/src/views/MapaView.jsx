@@ -113,7 +113,7 @@ export default function MapaView() {
           {f.agrupar && (
             <MarkerClusterGroup key={`g-${f.barrio_id}-${firmaPuntos.length}-${hashCorto(firmaPuntos)}`} chunkedLoading iconCreateFunction={iconoGrupo} maxClusterRadius={45} showCoverageOnHover={false}>
               {puntos.map(({ properties: p, geometry }) => (
-                <Marker key={p.id} position={[geometry.coordinates[1], geometry.coordinates[0]]} title={`${p.tipo_dano || 'Por clasificar'}, ${p.barrio || ''} · severidad ${nombreNivel(p.severidad_nivel)}`} alt={`Reporte, severidad ${nombreNivel(p.severidad_nivel)}`} icon={iconoPunto(nivelSeguro(p.severidad_nivel))} nivel={nivelSeguro(p.severidad_nivel) || 0} eventHandlers={{ click: () => setSel(p.id) }} />
+                <Marker key={p.id} position={[geometry.coordinates[1], geometry.coordinates[0]]} title={`${p.tipo_deterioro || 'Por clasificar'}, ${p.barrio || ''} · severidad ${nombreNivel(p.severidad_nivel)}`} alt={`Reporte, severidad ${nombreNivel(p.severidad_nivel)}`} icon={iconoPunto(nivelSeguro(p.severidad_nivel))} nivel={nivelSeguro(p.severidad_nivel) || 0} eventHandlers={{ click: () => setSel(p.id) }} />
               ))}
             </MarkerClusterGroup>
           )}
@@ -125,7 +125,7 @@ export default function MapaView() {
               pathOptions={{ color: sel === p.id ? '#1e2328' : '#ffffff', weight: sel === p.id ? 3 : 2, fillColor: colorSev(p.severidad_nivel), fillOpacity: ['rechazado', 'duplicado'].includes(p.estado) ? 0.45 : 1 }}
               eventHandlers={{ click: () => setSel(p.id) }}
             >
-              <Tooltip direction="top" offset={[0, -6]} className="etiqueta-mapa">{p.tipo_dano || 'Por clasificar'}, {p.barrio} · severidad {nombreNivel(p.severidad_nivel)}</Tooltip>
+              <Tooltip direction="top" offset={[0, -6]} className="etiqueta-mapa">{p.tipo_deterioro || 'Por clasificar'}, {p.barrio} · severidad {nombreNivel(p.severidad_nivel)}</Tooltip>
             </CircleMarker>
           ))}
         </MapaBase>
@@ -155,7 +155,7 @@ export default function MapaView() {
             </div>
             <div className="flex-1 overflow-y-auto p-4">
               <div className="flex flex-wrap items-center gap-2"><EstadoReporte estado={seleccionado.estado} />{seleccionado.estado_atencion && <EstadoIntervencion estado={seleccionado.estado_atencion} />}</div>
-              <h2 className="mt-3 text-lg font-bold">{seleccionado.tipo_dano || 'Tipo por clasificar'}</h2>
+              <h2 className="mt-3 text-lg font-bold">{seleccionado.tipo_deterioro || 'Tipo por clasificar'}</h2>
               <p className="text-tinta-2">{seleccionado.via_sector || 'Sin dirección escrita'}</p>
               <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
                 <Dato etiqueta="Severidad"><Severidad severidad={seleccionado.severidad ? { nombre: seleccionado.severidad[0].toUpperCase() + seleccionado.severidad.slice(1), nivel: seleccionado.severidad_nivel } : null} fuente={seleccionado.fuente_severidad} /></Dato>

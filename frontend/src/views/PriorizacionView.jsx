@@ -89,7 +89,7 @@ export default function PriorizacionView() {
                       )}
                       <td className="py-2"><div className="h-[42px] w-[56px] overflow-hidden rounded-[6px] bg-[#cfd3d1]">{c.foto && <FotoDano id={c.foto.id} tipo={c.foto._demo_tipo} />}</div></td>
                       <td className="max-w-[280px]">
-                        <Link to={`/reportes/${c.id}`} className="font-semibold hover:text-senal hover:underline">{c.tipo_dano?.nombre}</Link> <span className="num text-xs text-tinta-3">{idCorto(c.id)}</span>
+                        <Link to={`/reportes/${c.id}`} className="font-semibold hover:text-senal hover:underline">{c.tipo_deterioro?.nombre}</Link> <span className="num text-xs text-tinta-3">{idCorto(c.id)}</span>
                         <p className="truncate text-xs text-tinta-3">{[c.via_sector, c.barrio].filter(Boolean).join(', ')}</p>
                       </td>
                       <td className="whitespace-nowrap"><Severidad severidad={c.severidad} /></td>

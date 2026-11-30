@@ -15,7 +15,7 @@
  * @param {number} e.detalleEn   momento (ms) en que se leyó el detalle
  * @param {object|null} e.validacion  validación vigente
  * @param {object|null} e.clasificacion  última clasificación de IA
- * @param {string} e.campo  'severidad_id' o 'tipo_dano_id'
+ * @param {string} e.campo  'severidad_id' o 'tipo_deterioro_id'
  * @param {*} [e.respaldo]  valor de último recurso (p. ej. el tipo indicado por el ciudadano)
  * @returns {{ id: number|null, fuente: 'validada'|'ia'|'ciudadano'|null }}
  */
@@ -33,4 +33,4 @@ export function valorEfectivo({ bandeja, bandejaEn = 0, detalleEn = 0, validacio
 }
 
 export const severidadEfectiva = (e) => valorEfectivo({ ...e, campo: 'severidad_id' });
-export const tipoEfectivo = (e) => valorEfectivo({ ...e, campo: 'tipo_dano_id' });
+export const tipoEfectivo = (e) => valorEfectivo({ ...e, campo: 'tipo_deterioro_id' });

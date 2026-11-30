@@ -105,12 +105,12 @@ function VisorFotos({ fotos, umbralExif }) {
 
 function FormValidacion({ r, cat, cercanos, alGuardar, inicial }) {
   const avisar = useAvisos();
-  const { ejecutar, enviando, errorGeneral, erroresCampo } = useAccion(['motivo_rechazo', 'reporte_principal_id', 'severidad_id', 'tipo_dano_id', 'tipo_via_id']);
+  const { ejecutar, enviando, errorGeneral, erroresCampo } = useAccion(['motivo_rechazo', 'reporte_principal_id', 'severidad_id', 'tipo_deterioro_id', 'tipo_via_id']);
   const ia = r.clasificacion;
   const motivoPrevio = inicial?.motivo_rechazo || '';
   const [f, setF] = useState(() => ({
     accion: inicial?.accion || 'aprobar',
-    tipo_dano_id: String(inicial?.tipo_dano_id || ia?.tipo_dano_id || r.tipo_dano_id || ''),
+    tipo_deterioro_id: String(inicial?.tipo_deterioro_id || ia?.tipo_deterioro_id || r.tipo_deterioro_id || ''),
     severidad_id: String(inicial?.severidad_id || ia?.severidad_id || ''),
     tipo_superficie_id: String(inicial?.tipo_superficie_id || r.tipo_superficie_id || ''),
     tipo_via_id: String(r.tipo_via_id || ''),
@@ -124,10 +124,10 @@ function FormValidacion({ r, cat, cercanos, alGuardar, inicial }) {
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   // Gravedad según los criterios del tipo de deterioro (backend: criterios_gravedad)
   const sugerir = async () => {
-    if (!f.tipo_dano_id) { setErrores((e) => ({ ...e, tipo_dano_id: 'Elige el tipo de daño para sugerir la gravedad.' })); return; }
+    if (!f.tipo_deterioro_id) { setErrores((e) => ({ ...e, tipo_deterioro_id: 'Elige el tipo de daño para sugerir la gravedad.' })); return; }
     setSugerencia({ estado: 'cargando' });
     try {
-      const s = await api.post('deterioros/sugerir-gravedad', { tipo_dano_id: Number(f.tipo_dano_id), largo_cm: f.largo_cm, ancho_cm: f.ancho_cm, profundidad_cm: f.profundidad_cm });
+      const s = await api.post('deterioros/sugerir-gravedad', { tipo_deterioro_id: Number(f.tipo_deterioro_id), largo_cm: f.largo_cm, ancho_cm: f.ancho_cm, profundidad_cm: f.profundidad_cm });
       const criterios = (s?.criterios || []).map((c) => (typeof c === 'string' ? c : c?.descripcion)).filter(Boolean);
       if (s?.severidad_id) set('severidad_id', String(s.severidad_id));
       setSugerencia({ estado: 'listo', texto: s?.severidad_id ? `Según las medidas, la gravedad es ${String(s.severidad?.nombre || '').toLowerCase()}.` : 'Con estas medidas no se puede calcular: elige la gravedad a ojo.', criterios });
@@ -135,7 +135,7 @@ function FormValidacion({ r, cat, cercanos, alGuardar, inicial }) {
       setSugerencia({ estado: 'listo', texto: e.message, criterios: [] });
     }
   };
-  const cambiaIa = ia && (Number(f.tipo_dano_id) !== ia.tipo_dano_id || Number(f.severidad_id) !== ia.severidad_id);
+  const cambiaIa = ia && (Number(f.tipo_deterioro_id) !== ia.tipo_deterioro_id || Number(f.severidad_id) !== ia.severidad_id);
   const decision = f.accion === 'aprobar' ? (ia && !cambiaIa ? 'aprobado' : 'corregido') : f.accion === 'rechazar' ? 'rechazado' : 'duplicado';
   const area = areaCm2(f.largo_cm, f.ancho_cm);
 
@@ -143,9 +143,9 @@ function FormValidacion({ r, cat, cercanos, alGuardar, inicial }) {
   const guardar = async () => {
     const cuerpo = {
       decision, clasificacion_ia_id: ia?.id, observacion: f.observacion,
-      ...(f.accion === 'aprobar' ? { tipo_dano_id: Number(f.tipo_dano_id) || null, severidad_id: Number(f.severidad_id) || null, tipo_superficie_id: Number(f.tipo_superficie_id) || null, tipo_via_id: Number(f.tipo_via_id) || null, largo_cm: f.largo_cm, ancho_cm: f.ancho_cm, profundidad_cm: f.profundidad_cm } : {}),
+      ...(f.accion === 'aprobar' ? { tipo_deterioro_id: Number(f.tipo_deterioro_id) || null, severidad_id: Number(f.severidad_id) || null, tipo_superficie_id: Number(f.tipo_superficie_id) || null, tipo_via_id: Number(f.tipo_via_id) || null, largo_cm: f.largo_cm, ancho_cm: f.ancho_cm, profundidad_cm: f.profundidad_cm } : {}),
       ...(f.accion === 'rechazar' ? { motivo_rechazo: f.motivo === 'otro' ? f.motivo_otro : f.motivo } : {}),
-      ...(f.accion === 'duplicar' ? { reporte_principal_id: f.reporte_principal_id, tipo_dano_id: Number(f.tipo_dano_id) || null } : {}),
+      ...(f.accion === 'duplicar' ? { reporte_principal_id: f.reporte_principal_id, tipo_deterioro_id: Number(f.tipo_deterioro_id) || null } : {}),
     };
     const e = validarValidacion(cuerpo);
     setErrores(e);
@@ -190,7 +190,7 @@ function FormValidacion({ r, cat, cercanos, alGuardar, inicial }) {
       {f.accion === 'aprobar' && (
         <>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Campo etiqueta="Tipo de daño" error={err.tipo_dano_id}>{(p) => <Selector {...p} valor={f.tipo_dano_id} onCambio={(v) => set('tipo_dano_id', v)} vacio="Elegir" opciones={opciones('tipos_deterioro')} />}</Campo>
+            <Campo etiqueta="Tipo de daño" error={err.tipo_deterioro_id}>{(p) => <Selector {...p} valor={f.tipo_deterioro_id} onCambio={(v) => set('tipo_deterioro_id', v)} vacio="Elegir" opciones={opciones('tipos_deterioro')} />}</Campo>
             <Campo etiqueta="Severidad" error={err.severidad_id}>{(p) => <Selector {...p} valor={f.severidad_id} onCambio={(v) => set('severidad_id', v)} vacio="Elegir" opciones={opciones('severidades')} />}</Campo>
             <Campo etiqueta="Superficie" opcional>{(p) => <Selector {...p} valor={f.tipo_superficie_id} onCambio={(v) => set('tipo_superficie_id', v)} vacio="Elegir" opciones={opciones('tipos_superficie')} />}</Campo>
             <Campo etiqueta="Tipo de vía" error={err.tipo_via_id}>{(p) => <Selector {...p} valor={f.tipo_via_id} onCambio={(v) => set('tipo_via_id', v)} vacio="Elegir" opciones={opciones('tipos_via')} />}</Campo>
@@ -246,7 +246,7 @@ function FormValidacion({ r, cat, cercanos, alGuardar, inicial }) {
                     <span className="h-10 w-14 shrink-0 overflow-hidden rounded-[4px]">{c.foto && <FotoDano id={c.foto.id} tipo={c.foto._demo_tipo} />}</span>
                     <span className="min-w-0 flex-1 text-sm">
                       <span className="num font-bold">{idCorto(c.id)}</span> <span className="text-tinta-2">a {c.distancia_m} m, {fecha(c.capturado_en)}</span>
-                      <span className="block truncate text-tinta-2">{c.tipo_dano?.nombre || 'Por clasificar'}</span>
+                      <span className="block truncate text-tinta-2">{c.tipo_deterioro?.nombre || 'Por clasificar'}</span>
                     </span>
                     <EstadoReporte estado={c.estado} />
                   </label>
@@ -276,7 +276,7 @@ function ResumenValidacion({ v, cat }) {
         {v.coincide_con_ia != null && <Chip tono={v.coincide_con_ia ? 'neutro' : 'aviso'} icono={Bot}>{v.coincide_con_ia ? 'Coincide con la IA' : 'La IA se equivocó de tipo'}</Chip>}
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
-        {v.tipo_dano_id && <Dato etiqueta="Tipo de daño">{n('tipos_deterioro', v.tipo_dano_id)}</Dato>}
+        {v.tipo_deterioro_id && <Dato etiqueta="Tipo de daño">{n('tipos_deterioro', v.tipo_deterioro_id)}</Dato>}
         {v.severidad_id && <Dato etiqueta="Severidad"><Severidad severidad={cat?.severidades.find((s) => s.id === v.severidad_id)} /></Dato>}
         {v.tipo_superficie_id && <Dato etiqueta="Superficie">{n('tipos_superficie', v.tipo_superficie_id)}</Dato>}
         {v.area_cm2 != null && <Dato etiqueta="Medidas">{numero(v.largo_cm, 1)} × {numero(v.ancho_cm, 1)} cm{v.profundidad_cm != null && `, ${numero(v.profundidad_cm, 1)} cm de profundidad`}</Dato>}
@@ -408,7 +408,7 @@ export default function ReporteDetalleView() {
           <Seccion titulo="Lo que reportó el ciudadano" icono={MessageSquareQuote}>
             {r.descripcion_ciudadano ? <blockquote className="border-l-4 border-demarcacion pl-3 text-md">“{r.descripcion_ciudadano}”</blockquote> : <p className="text-tinta-3">No escribió una descripción.</p>}
             <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-              <Dato etiqueta="Tipo que indicó">{cat?.tipos_deterioro.find((t) => t.id === r.tipo_dano_id)?.nombre ?? 'No indicó'}</Dato>
+              <Dato etiqueta="Tipo que indicó">{cat?.tipos_deterioro.find((t) => t.id === r.tipo_deterioro_id)?.nombre ?? 'No indicó'}</Dato>
               <Dato etiqueta="Formulario">{r.estado_completitud === 'completo' ? 'Completo' : <span className="font-semibold text-[#6b4800]">Incompleto</span>}</Dato>
               {r.reportante_detalle && <Dato etiqueta="Reportante">{r.reportante_detalle.nombres} {r.reportante_detalle.apellidos}<span className="block text-sm text-tinta-3">{r.reportante_detalle.reportes} reportes enviados</span></Dato>}
               {r.dispositivo && <Dato etiqueta="Celular">{r.dispositivo.modelo}<span className="block text-sm text-tinta-3">App {r.dispositivo.version_app}</span></Dato>}
@@ -423,7 +423,7 @@ export default function ReporteDetalleView() {
             ) : (
               <div className="space-y-3">
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-                  <Dato etiqueta="Tipo de daño">{cat?.tipos_deterioro.find((t) => t.id === ia.tipo_dano_id)?.nombre}</Dato>
+                  <Dato etiqueta="Tipo de daño">{cat?.tipos_deterioro.find((t) => t.id === ia.tipo_deterioro_id)?.nombre}</Dato>
                   <Dato etiqueta="Severidad"><Severidad severidad={cat?.severidades.find((s) => s.id === ia.severidad_id)} /></Dato>
                 </dl>
                 <Medidor valor={ia.confianza} umbral={r.umbral_ia} etiqueta="Confianza en el tipo" />

@@ -136,7 +136,7 @@ function PanelEvidencia({ it, alCerrar }) {
           </div>
         </fieldset>
         <Campo etiqueta="Reporte que muestra" opcional ayuda="Déjalo vacío si la foto documenta toda la obra.">
-          {(p) => <Selector {...p} valor={f.reporte_id} onCambio={(v) => setF((x) => ({ ...x, reporte_id: v }))} vacio="Toda la obra" opciones={it.reportes.map((r) => ({ valor: r.id, texto: [idCorto(r.id), r.tipo_dano?.nombre, r.barrio].filter(Boolean).join(', ') }))} />}
+          {(p) => <Selector {...p} valor={f.reporte_id} onCambio={(v) => setF((x) => ({ ...x, reporte_id: v }))} vacio="Toda la obra" opciones={it.reportes.map((r) => ({ valor: r.id, texto: [idCorto(r.id), r.tipo_deterioro?.nombre, r.barrio].filter(Boolean).join(', ') }))} />}
         </Campo>
         <Campo etiqueta="Archivo de imagen" error={erroresCampo.archivo}>
           {(p) => (
@@ -305,7 +305,7 @@ export default function IntervencionDetalleView() {
                 <li key={r.id} className="flex items-center gap-3 px-4 py-2.5">
                   <span className="h-10 w-14 shrink-0 overflow-hidden rounded-[4px]">{r.foto && <FotoDano id={r.foto.id} tipo={r.foto._demo_tipo} />}</span>
                   <div className="min-w-0 flex-1">
-                    <Link to={`/reportes/${r.id}`} className="font-semibold hover:text-senal hover:underline">{r.tipo_dano?.nombre}</Link> <span className="num text-xs text-tinta-3">{idCorto(r.id)}</span>
+                    <Link to={`/reportes/${r.id}`} className="font-semibold hover:text-senal hover:underline">{r.tipo_deterioro?.nombre}</Link> <span className="num text-xs text-tinta-3">{idCorto(r.id)}</span>
                     <p className="truncate text-sm text-tinta-2">{r.barrio || 'Barrio sin asignar'}</p>
                   </div>
                   <Severidad severidad={r.severidad} soloRombo />

@@ -38,7 +38,7 @@ export default function PanelPriorizar({ reporte, abierto, alCerrar }) {
       abierto={abierto}
       alCerrar={alCerrar}
       titulo={`Asignar prioridad al reporte ${idCorto(reporte.id)}`}
-      descripcion={`${reporte.tipo_dano?.nombre || 'Daño'} en ${reporte.barrio}. ${reporte.prioridad ? `Prioridad actual: ${reporte.prioridad.nombre.toLowerCase()}.` : 'Aún no tiene prioridad.'}`}
+      descripcion={`${reporte.tipo_deterioro?.nombre || 'Daño'} en ${reporte.barrio}. ${reporte.prioridad ? `Prioridad actual: ${reporte.prioridad.nombre.toLowerCase()}.` : 'Aún no tiene prioridad.'}`}
       pie={<><Boton onClick={alCerrar}>Cancelar</Boton><Boton variante="primario" onClick={guardar} cargando={enviando} disabled={!pts || faltaJustificacion}>Asignar prioridad</Boton></>}
     >
       {!pts || !cat ? <Cargando /> : (

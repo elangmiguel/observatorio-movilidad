@@ -5,7 +5,7 @@ import { CATALOGOS } from '../../data/catalogos.js';
 import { Encabezado, Boton, Campo, PanelLateral, Chip, Cargando, ErrorCarga, Aviso, useAvisos, cx } from '../../components/ui/ui.jsx';
 import { modo } from '../../config.js';
 
-const RUTA = { tipos_documento: 'tipos-documento', tipos_deterioro: 'tipos-dano', tipos_superficie: 'tipos-superficie', tipos_via: 'tipos-via', severidades: 'severidades', estados_reporte: 'estados-reporte', prioridades: 'prioridades', tipos_intervencion: 'tipos-intervencion', estados_intervencion: 'estados-intervencion' };
+const RUTA = { tipos_documento: 'tipos-documento', tipos_deterioro: 'tipos-deterioro', tipos_superficie: 'tipos-superficie', tipos_via: 'tipos-via', severidades: 'severidades', estados_reporte: 'estados-reporte', prioridades: 'prioridades', tipos_intervencion: 'tipos-intervencion', estados_intervencion: 'estados-intervencion' };
 const CON_NIVEL = ['severidades', 'prioridades', 'tipos_via'];
 // Los estados los usa la lógica del sistema: se pueden renombrar pero no agregar ni desactivar.
 const DE_SISTEMA = ['estados_reporte', 'estados_intervencion'];

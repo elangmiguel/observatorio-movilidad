@@ -123,20 +123,22 @@ export function olvidarCatalogos() {
   catalogosCache = null;
 }
 
-/** Catálogos usados en formularios y filtros (se piden una vez y se actualizan con los cambios). */
+/** Catálogos usados en formularios y filtros (se leen de la copia local y se actualizan con los cambios). */
+const CATALOGOS_LOCALES = {
+  tipos_deterioro: 'tipos-deterioro', severidades: 'severidades', tipos_superficie: 'tipos-superficie', tipos_via: 'tipos-via',
+  prioridades: 'prioridades', tipos_intervencion: 'tipos-intervencion', estados_reporte: 'estados-reporte',
+  estados_intervencion: 'estados-intervencion', comunas: 'comunas', barrios: 'barrios', roles: 'roles',
+};
+
 export function useCatalogos() {
-  const [cat, setCat] = useState(catalogosCache);
-
-  useEffect(() => {
-    oyentesCatalogos.add(setCat);
-    if (catalogosCache) {
-      setCat(catalogosCache);
-    } else {
-      pedirCatalogos().catch(() => {});
-    }
-    return () => oyentesCatalogos.delete(setCat);
+  const [cat, setCat] = useState(null);
+  const cargar = useCallback(async () => {
+    const claves = Object.keys(CATALOGOS_LOCALES);
+    const res = await Promise.all(claves.map((c) => api.get(CATALOGOS_LOCALES[c])));
+    setCat(Object.fromEntries(claves.map((c, i) => [c, res[i]])));
   }, []);
-
+  useEffect(() => { cargar().catch(() => {}); }, [cargar]);
+  useEffect(() => almacen.suscribir(() => cargar().catch(() => {})), [cargar]);
   return cat;
 }
 

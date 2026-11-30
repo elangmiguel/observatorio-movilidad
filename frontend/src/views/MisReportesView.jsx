@@ -29,7 +29,7 @@ function MapaPropios({ lista }) {
             return (
               <CircleMarker key={c.id} center={[Number(c.latitud), Number(c.longitud)]} radius={7} eventHandlers={{ click: () => ir(c.id) }}
                 pathOptions={{ color: '#fff', weight: 2, fillColor: paso < 0 ? '#c3c8c5' : COLOR_PASO[paso], fillOpacity: 1 }}>
-                <Tooltip direction="top" offset={[0, -6]} className="etiqueta-mapa">{c.tipo_dano?.nombre || 'Daño'}: {paso < 0 ? textoFinal(c) : PASOS[paso].toLowerCase()}</Tooltip>
+                <Tooltip direction="top" offset={[0, -6]} className="etiqueta-mapa">{c.tipo_deterioro?.nombre || 'Daño'}: {paso < 0 ? textoFinal(c) : PASOS[paso].toLowerCase()}</Tooltip>
               </CircleMarker>
             );
           })}
@@ -110,7 +110,7 @@ export default function MisReportesView() {
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 className="text-md font-bold">{c.tipo_dano?.nombre || 'Daño en la vía'}</h2>
+                  <h2 className="text-md font-bold">{c.tipo_deterioro?.nombre || 'Daño en la vía'}</h2>
                   <span className="num text-sm text-tinta-3">{idCorto(c.id)}</span>
                 </div>
                 <p className="text-tinta-2">{[c.via_sector, c.barrio].filter(Boolean).join(', ')}</p>

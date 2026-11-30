@@ -89,7 +89,7 @@ function perfilParaVista() {
 const BASE_REPORTE = {
   codigo_local: null, codigo_cliente: null, dispositivo_id: null, usuario_id: null, latitud: 0, longitud: 0, ubicacion: null, precision_gps_m: null,
   fuente_ubicacion: null, capturado_en: null, via_sector: null, barrio_reportado: null, punto_referencia: null, comuna_id: null, barrio_id: null,
-  tipo_dano_id: null, tipo_superficie_id: null, tipo_via_id: null, descripcion_ciudadano: null, estado_reporte_id: null, estado_ia: null,
+  tipo_deterioro_id: null, tipo_superficie_id: null, tipo_via_id: null, descripcion_ciudadano: null, estado_reporte_id: null, estado_ia: null,
   estado_completitud: 'completo', reporte_principal_id: null, recibido_en: null, exportado_en: null, cancelado_en: null, eliminado_en: null,
 };
 
@@ -185,7 +185,7 @@ function efectivo(f) {
   const prioId = f.prioridad_id ?? idPor('prioridades', f.prioridad) ?? db.prioridades.find((p) => p.nombre === f.prioridad)?.id ?? null;
   return {
     severidad_id: sevId ?? null,
-    tipo_dano_id: f.tipo_deterioro_id ?? null,
+    tipo_deterioro_id: f.tipo_deterioro_id ?? null,
     validado: !!f.validacion_id || ['aprobado', 'corregido'].includes(f.decision_validacion) || codigoEstado(f) === 'aprobado',
     prioridad_id: prioId,
     puntaje: num(f.puntaje),
@@ -214,7 +214,7 @@ function deFilaConsolidada(f, geometria) {
     if (f.clasificacion_ia_id) {
       reemplazar('clasificaciones_ia', (c) => c.reporte_id === r.id && c._sintetica, [{
         id: f.clasificacion_ia_id, reporte_id: r.id, fotografia_id: f.fotografia_id,
-        tipo_dano_id: r._efectivo.validado ? null : r._efectivo.tipo_dano_id, severidad_id: r._efectivo.validado ? null : r._efectivo.severidad_id,
+        tipo_deterioro_id: r._efectivo.validado ? null : r._efectivo.tipo_deterioro_id, severidad_id: r._efectivo.validado ? null : r._efectivo.severidad_id,
         confianza: conf(f.confianza_ia), confianza_severidad: conf(f.confianza_severidad_ia), procesado_en: r.recibido_en, _sintetica: true,
       }]);
     }
@@ -230,7 +230,7 @@ function deReporteModelo(d) {
     id: d.id, codigo_local: d.codigo_local, dispositivo_id: d.dispositivo_id, usuario_id: d.usuario_id,
     latitud: d.latitud, longitud: d.longitud, precision_gps_m: num(d.precision_gps_m), fuente_ubicacion: d.fuente_ubicacion,
     capturado_en: d.fecha_captura ?? d.capturado_en, recibido_en: d.recibido_en, via_sector: d.via_sector, barrio_reportado: d.barrio_reportado,
-    punto_referencia: d.punto_referencia, comuna_id: d.comuna_id, barrio_id: d.barrio_id, tipo_dano_id: d.tipo_deterioro_id,
+    punto_referencia: d.punto_referencia, comuna_id: d.comuna_id, barrio_id: d.barrio_id, tipo_deterioro_id: d.tipo_deterioro_id,
     tipo_superficie_id: d.tipo_superficie_id, descripcion_ciudadano: d.descripcion_ciudadano,
     estado_reporte_id: idEstado(d.estado_reporte_id, d.estado_reporte), estado_ia: d.estado_ia, reporte_principal_id: d.reporte_principal_id,
     actualizado_en: d.actualizado_en, cancelado_en: d.cancelado_en,
@@ -251,7 +251,7 @@ function deFoto(f, reporteId) {
 
 function deClasificacion(c, reporteId) {
   return {
-    id: c.id, reporte_id: c.reporte_id || reporteId, fotografia_id: c.fotografia_id, tipo_dano_id: c.tipo_deterioro_id ?? null, severidad_id: c.severidad_id ?? null,
+    id: c.id, reporte_id: c.reporte_id || reporteId, fotografia_id: c.fotografia_id, tipo_deterioro_id: c.tipo_deterioro_id ?? null, severidad_id: c.severidad_id ?? null,
     confianza: conf(c.confianza), confianza_severidad: conf(c.confianza_severidad), resultado_segmentacion: null, version_modelo: c.version_modelo, procesado_en: c.procesado_en,
   };
 }
@@ -266,9 +266,9 @@ function deValidacion(v) {
   const clasif = v.clasificacion_ia_id ? db.clasificaciones_ia.find((c) => c.id === v.clasificacion_ia_id) : null;
   return {
     id: v.id, reporte_id: v.reporte_id, usuario_id: v.usuario_id, clasificacion_ia_id: v.clasificacion_ia_id ?? null, decision: v.decision,
-    tipo_dano_id: v.tipo_deterioro_id ?? null, severidad_id: v.severidad_id ?? null, tipo_superficie_id: v.tipo_superficie_id ?? null,
+    tipo_deterioro_id: v.tipo_deterioro_id ?? null, severidad_id: v.severidad_id ?? null, tipo_superficie_id: v.tipo_superficie_id ?? null,
     largo_cm: largo, ancho_cm: ancho, profundidad_cm: d0?.profundidad_mm != null ? Number(d0.profundidad_mm) / 10 : null, area_cm2: area,
-    coincide_con_ia: clasif?.tipo_dano_id && v.tipo_deterioro_id ? clasif.tipo_dano_id === v.tipo_deterioro_id : null,
+    coincide_con_ia: clasif?.tipo_deterioro_id && v.tipo_deterioro_id ? clasif.tipo_deterioro_id === v.tipo_deterioro_id : null,
     motivo_rechazo: v.motivo_rechazo ?? null, observacion: v.observacion ?? null, es_vigente: v.es_vigente !== false, validado_en: v.validado_en,
     deterioros: ds,
   };
@@ -564,7 +564,7 @@ function vencer(nombres, { reporte, intervencion } = {}) {
 function deteriorosDe(b) {
   const largo = numONulo(b.largo_cm), ancho = numONulo(b.ancho_cm), prof = numONulo(b.profundidad_cm);
   return [definidos({
-    tipo_deterioro_id: numONulo(b.tipo_dano_id),
+    tipo_deterioro_id: numONulo(b.tipo_deterioro_id),
     severidad_id: numONulo(b.severidad_id) ?? undefined,
     longitud_m: largo != null ? largo / 100 : undefined,
     ancho_mm: ancho != null ? ancho * 10 : undefined,
@@ -583,7 +583,7 @@ async function blobDe(b) {
 }
 
 const CATALOGO_RUTA_REAL = {
-  'tipos-dano': 'tipos-deterioro', 'tipos-documento': 'tipos-documento', 'tipos-superficie': 'tipos-superficie', severidades: 'severidades', prioridades: 'prioridades',
+  'tipos-deterioro': 'tipos-deterioro', 'tipos-documento': 'tipos-documento', 'tipos-superficie': 'tipos-superficie', severidades: 'severidades', prioridades: 'prioridades',
   'tipos-intervencion': 'tipos-intervencion', 'estados-reporte': 'estados-reporte', 'estados-intervencion': 'estados-intervencion', comunas: 'comunas', barrios: 'barrios', roles: 'roles', permisos: 'permisos',
 };
 
@@ -599,7 +599,7 @@ function aplicarValidacionLocal(reporteId, b, respuesta) {
   db.validaciones.forEach((v) => { if (v.reporte_id === reporteId) v.es_vigente = false; });
   db.validaciones.push({
     id: resp.id ?? `local:${reporteId}:${Date.now()}`, reporte_id: reporteId, usuario_id: perfil?.usuario?.id ?? null,
-    clasificacion_ia_id: nulo(b.clasificacion_ia_id), decision: b.decision, tipo_dano_id: numONulo(b.tipo_dano_id), severidad_id: sevId,
+    clasificacion_ia_id: nulo(b.clasificacion_ia_id), decision: b.decision, tipo_deterioro_id: numONulo(b.tipo_deterioro_id), severidad_id: sevId,
     tipo_superficie_id: numONulo(b.tipo_superficie_id), largo_cm: numONulo(b.largo_cm), ancho_cm: numONulo(b.ancho_cm), profundidad_cm: numONulo(b.profundidad_cm),
     area_cm2: null, coincide_con_ia: null, motivo_rechazo: null, observacion: nulo(b.observacion), es_vigente: true,
     validado_en: resp.validado_en || new Date().toISOString(), deterioros: [], _local: true,

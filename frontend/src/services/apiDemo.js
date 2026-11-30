@@ -21,7 +21,7 @@ const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 const idDe = (db, tabla, codigo) => db[tabla].find((f) => f.codigo === codigo)?.id;
 const codDe = (db, tabla, id) => db[tabla].find((f) => f.id === id)?.codigo;
 const CATALOGO_RUTA = {
-  'tipos-documento': 'tipos_documento', 'tipos-dano': 'tipos_deterioro', 'tipos-superficie': 'tipos_superficie', 'tipos-via': 'tipos_via',
+  'tipos-documento': 'tipos_documento', 'tipos-deterioro': 'tipos_deterioro', 'tipos-superficie': 'tipos_superficie', 'tipos-via': 'tipos_via',
   severidades: 'severidades', prioridades: 'prioridades', 'tipos-intervencion': 'tipos_intervencion', 'estados-reporte': 'estados_reporte',
   'estados-intervencion': 'estados_intervencion', comunas: 'comunas', barrios: 'barrios', roles: 'roles', permisos: 'permisos',
 };
@@ -131,7 +131,7 @@ function filtrarConsolidados(ctx, lista, q) {
     if (q.barrio_id && c.barrio_id !== Number(q.barrio_id)) return false;
     if (q.severidad && (c.severidad?.codigo || 'sin') !== q.severidad && ![].concat(q.severidad).includes(c.severidad?.codigo || 'sin')) return false;
     if (q.estado && ![].concat(q.estado).includes(c.estado)) return false;
-    if (q.tipo_dano_id && c.tipo_dano_id_efectivo !== Number(q.tipo_dano_id)) return false;
+    if (q.tipo_deterioro_id && c.tipo_deterioro_id_efectivo !== Number(q.tipo_deterioro_id)) return false;
     if (q.estado_ia && c.estado_ia !== q.estado_ia) return false;
     if (q.con_alertas && !c.alertas.length) return false;
     if (desde && Date.parse(c.capturado_en) < desde) return false;
@@ -212,7 +212,7 @@ ruta('GET', 'mapa/reportes', 'mapa.ver', (ctx) => {
       geometry: c.ubicacion,
       properties: {
         id: c.id, estado: c.estado, estado_nombre: c.estado_nombre, severidad: c.severidad?.codigo || null, severidad_nivel: c.severidad?.nivel || null, fuente_severidad: c.fuente_severidad,
-        tipo_dano: c.tipo_dano?.nombre || null, fuente_tipo: c.fuente_tipo, comuna: c.comuna, barrio: c.barrio, via_sector: c.via_sector, punto_referencia: c.punto_referencia, capturado_en: c.capturado_en,
+        tipo_deterioro: c.tipo_deterioro?.nombre || null, fuente_tipo: c.fuente_tipo, comuna: c.comuna, barrio: c.barrio, via_sector: c.via_sector, punto_referencia: c.punto_referencia, capturado_en: c.capturado_en,
         precision_gps_m: c.precision_gps_m, estado_atencion: c.estado_atencion, prioridad: c.prioridad?.nombre || null, intervencion: c.intervencion,
         foto: conFoto && c.foto ? { id: c.foto.id, _demo_tipo: c.foto._demo_tipo } : null, total_fotos: c.total_fotos,
       },
@@ -373,9 +373,9 @@ ruta('POST', 'reportes/:reporte/validaciones', 'reportes.validar', (ctx) => {
   const largo = num(b.largo_cm), ancho = num(b.ancho_cm);
   const v = {
     id: nuevoId(), reporte_id: r.id, usuario_id: ctx.usuario.id, clasificacion_ia_id: clasif?.id ?? null, decision: b.decision,
-    tipo_dano_id: num(b.tipo_dano_id), severidad_id: num(b.severidad_id), tipo_superficie_id: num(b.tipo_superficie_id),
+    tipo_deterioro_id: num(b.tipo_deterioro_id), severidad_id: num(b.severidad_id), tipo_superficie_id: num(b.tipo_superficie_id),
     largo_cm: largo, ancho_cm: ancho, profundidad_cm: num(b.profundidad_cm), area_cm2: largo != null && ancho != null ? Math.round(largo * ancho * 100) / 100 : null,
-    coincide_con_ia: clasif && b.tipo_dano_id ? clasif.tipo_dano_id === Number(b.tipo_dano_id) : null,
+    coincide_con_ia: clasif && b.tipo_deterioro_id ? clasif.tipo_deterioro_id === Number(b.tipo_deterioro_id) : null,
     motivo_rechazo: b.decision === 'rechazado' ? b.motivo_rechazo : null, observacion: b.observacion || null, es_vigente: true, validado_en: ahoraIso(),
   };
   ctx.db.validaciones.push(v);
@@ -678,7 +678,7 @@ ruta('DELETE', 'usuarios/:id', 'usuarios.gestionar', (ctx) => {
 // Sugerencia de gravedad a partir de las medidas (en el backend: criterios_gravedad, POST deterioros/sugerir-gravedad)
 ruta('POST', 'deterioros/sugerir-gravedad', 'reportes.validar', (ctx) => {
   const b = ctx.body;
-  const tipo = codDe(ctx.db, 'tipos_deterioro', Number(b.tipo_dano_id));
+  const tipo = codDe(ctx.db, 'tipos_deterioro', Number(b.tipo_deterioro_id));
   const prof = Number(b.profundidad_cm) * 10 || null, ancho = Number(b.ancho_cm) * 10 || null;
   const area = Number(b.largo_cm) && Number(b.ancho_cm) ? (Number(b.largo_cm) * Number(b.ancho_cm)) / 10000 : null;
   let nivel = null, criterio = null;
@@ -743,12 +743,12 @@ ruta('GET', 'informes/resumen', (ctx) => ctx.puede('dashboard.ver'), (ctx) => {
   const viaDe = (t) => { const m = String(t || '').match(/^(calle|carrera|avenida|diagonal|transversal|av\.?|cl\.?|cra\.?|kr\.?)\s*([0-9]+[a-z]?)/i); return m ? `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()} ${m[2].toUpperCase()}` : null; };
   const vias = Object.entries(vigentes.reduce((m, c) => { const v = viaDe(c.via_sector); if (v) { m[v] = m[v] || { total: 0, alta: 0 }; m[v].total++; if (c.severidad?.codigo === 'alta') m[v].alta++; } return m; }, {}))
     .map(([via, x]) => ({ via, ...x })).sort((a, b) => b.total - a.total || b.alta - a.alta).slice(0, 8);
-  const tipos = ctx.db.tipos_deterioro.map((t) => ({ tipo: t.nombre, total: vigentes.filter((c) => c.tipo_dano_id_efectivo === t.id).length })).filter((x) => x.total).sort((a, b) => b.total - a.total);
+  const tipos = ctx.db.tipos_deterioro.map((t) => ({ tipo: t.nombre, total: vigentes.filter((c) => c.tipo_deterioro_id_efectivo === t.id).length })).filter((x) => x.total).sort((a, b) => b.total - a.total);
   const meses = Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (5 - i)); return d.toISOString().slice(0, 7); });
   const porMes = meses.map((m) => ({ mes: m, total: lista.filter((c) => String(c.recibido_en || '').slice(0, 7) === m).length }));
   const validadas = ctx.db.validaciones.filter((v) => v.es_vigente && v.coincide_con_ia != null);
   const iaPorTipo = ctx.db.tipos_deterioro.map((t) => {
-    const de = validadas.filter((v) => v.tipo_dano_id === t.id);
+    const de = validadas.filter((v) => v.tipo_deterioro_id === t.id);
     return { tipo: t.nombre, total: de.length, aciertos: de.filter((v) => v.coincide_con_ia).length };
   }).filter((x) => x.total);
   const intervs = ctx.db.intervenciones.map((it) => intervencionDetalle(ctx, it));

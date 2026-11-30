@@ -5,7 +5,7 @@ export function validarValidacion(f) {
   const e = {};
   if (!f.decision) e.decision = 'Elige una decisión.';
   if (['aprobado', 'corregido'].includes(f.decision)) {
-    if (!f.tipo_dano_id) e.tipo_dano_id = 'Indica el tipo de daño.';
+    if (!f.tipo_deterioro_id) e.tipo_deterioro_id = 'Indica el tipo de daño.';
     if (!f.severidad_id) e.severidad_id = 'La severidad es obligatoria para aprobar.';
     if (!f.tipo_via_id) e.tipo_via_id = 'Indica el tipo de vía; se usa en el puntaje de priorización.';
     for (const c of ['largo_cm', 'ancho_cm', 'profundidad_cm']) {

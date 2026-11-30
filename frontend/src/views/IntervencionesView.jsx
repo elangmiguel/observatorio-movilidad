@@ -49,7 +49,7 @@ export function PanelNuevaIntervencion({ abierto, alCerrar, preseleccion = [] })
     if (!cat || f.tipo_intervencion_id) return;
     const primero = lista.find((c) => f.reportes.includes(c.id));
     const sup = primero?.validacion?.tipo_superficie_id && cat.tipos_superficie.find((t) => t.id === primero.validacion.tipo_superficie_id)?.codigo;
-    const codigo = sup === 'concreto_rigido' ? 'reposicion_losa' : sup === 'adoquin' ? 'nivelacion_adoquin' : TIPO_SUGERIDO[primero?.tipo_dano?.codigo];
+    const codigo = sup === 'concreto_rigido' ? 'reposicion_losa' : sup === 'adoquin' ? 'nivelacion_adoquin' : TIPO_SUGERIDO[primero?.tipo_deterioro?.codigo];
     if (codigo) set('tipo_intervencion_id', String(cat.tipos_intervencion.find((t) => t.codigo === codigo).id));
   }, [cat, lista.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -77,7 +77,7 @@ export function PanelNuevaIntervencion({ abierto, alCerrar, preseleccion = [] })
                     <input type="checkbox" className="h-4 w-4 accent-[#1d5faf]" checked={f.reportes.includes(c.id)} onChange={() => alternar(c.id)} />
                     <span className="h-9 w-12 shrink-0 overflow-hidden rounded-[4px]">{c.foto && <FotoDano id={c.foto.id} tipo={c.foto._demo_tipo} />}</span>
                     <span className="min-w-0 flex-1 text-sm">
-                      <span className="font-semibold">{c.tipo_dano?.nombre}</span> <span className="num text-tinta-3">{idCorto(c.id)}</span>
+                      <span className="font-semibold">{c.tipo_deterioro?.nombre}</span> <span className="num text-tinta-3">{idCorto(c.id)}</span>
                       <span className="block truncate text-tinta-2">{c.barrio || 'Barrio sin asignar'}</span>
                     </span>
                     <Severidad severidad={c.severidad} soloRombo />

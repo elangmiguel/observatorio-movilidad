@@ -72,10 +72,10 @@ export function consolidar(db, r, ix = indices(db)) {
   // Severidad y tipo efectivos: una sola regla (models/severidadEfectiva.js)
   const base = { bandeja: ef, bandejaEn: r._efectivo_en, detalleEn: r._detalle_en, validacion, clasificacion };
   const sev = severidadEfectiva(base);
-  const tipo = tipoEfectivo({ ...base, respaldo: r.tipo_dano_id });
+  const tipo = tipoEfectivo({ ...base, respaldo: r.tipo_deterioro_id });
   const severidad_id = sev.id;
   const fuente_severidad = sev.fuente;
-  const tipo_dano_id = tipo.id;
+  const tipo_deterioro_id = tipo.id;
   const fuente_tipo = tipo.fuente === 'validada' ? 'validado' : tipo.fuente;
 
   const umbralGps = parametro(db, 'gps.precision_maxima_m', 20);
@@ -108,8 +108,8 @@ export function consolidar(db, r, ix = indices(db)) {
     severidad_id,
     severidad: severidad_id ? conNivel(ix.severidades.get(severidad_id)) : null,
     fuente_severidad,
-    tipo_dano_id_efectivo: tipo_dano_id,
-    tipo_dano: tipo_dano_id ? ix.tipos_deterioro.get(tipo_dano_id) : null,
+    tipo_deterioro_id_efectivo: tipo_deterioro_id,
+    tipo_deterioro: tipo_deterioro_id ? ix.tipos_deterioro.get(tipo_deterioro_id) : null,
     fuente_tipo,
     tipo_via: r.tipo_via_id ? ix.tipos_via.get(r.tipo_via_id) : null,
     estado_atencion: intervencion || !ef ? estadoAtencion(estado.codigo, intervencion ? estadoInt(intervencion).codigo : null) : (estado.codigo === 'aprobado' ? ef.estado_atencion || 'sin_intervencion' : null),

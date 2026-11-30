@@ -36,7 +36,7 @@ export default function ReportesView() {
   const cat = useCatalogos();
   const [params, setParams] = useSearchParams();
   const estado = params.has('estado') ? params.get('estado') : 'recibido';
-  const [f, setF] = useState({ q: params.get('q') || '', barrio_id: '', tipo_dano_id: '', severidad: '', desde: '', hasta: '', con_alertas: false, orden: 'recibido_desc' });
+  const [f, setF] = useState({ q: params.get('q') || '', barrio_id: '', tipo_deterioro_id: '', severidad: '', desde: '', hasta: '', con_alertas: false, orden: 'recibido_desc' });
   const [pagina, setPagina] = useState(1);
   const [exportando, setExportando] = useState(false);
   const [restaurando, setRestaurando] = useState(null);
@@ -46,13 +46,13 @@ export default function ReportesView() {
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   const query = useMemo(() => {
     const q = { page: pagina, orden: f.orden };
-    for (const k of ['q', 'barrio_id', 'tipo_dano_id', 'severidad', 'desde', 'hasta']) if (f[k]) q[k] = f[k];
+    for (const k of ['q', 'barrio_id', 'tipo_deterioro_id', 'severidad', 'desde', 'hasta']) if (f[k]) q[k] = f[k];
     if (f.con_alertas) q.con_alertas = 1;
     if (estado) q.estado = estado;
     return q;
   }, [f, estado, pagina]);
   const { datos, cargando, error, recargar } = useConsulta('reportes', query);
-  const filtrosActivos = ['q', 'barrio_id', 'tipo_dano_id', 'severidad', 'desde', 'hasta'].some((k) => f[k]) || f.con_alertas;
+  const filtrosActivos = ['q', 'barrio_id', 'tipo_deterioro_id', 'severidad', 'desde', 'hasta'].some((k) => f[k]) || f.con_alertas;
 
   const exportar = async () => {
     setExportando(true);
@@ -63,7 +63,7 @@ export default function ReportesView() {
       descargarCSV(`reportes_${new Date().toISOString().slice(0, 10)}.csv`, r.data.map((c) => ({
         id: c.id, codigo_local: c.codigo_local, estado: c.estado, capturado_en: c.capturado_en, recibido_en: c.recibido_en,
         latitud: c.latitud, longitud: c.longitud, barrio: c.barrio, via_sector: c.via_sector, punto_referencia: c.punto_referencia,
-        tipo_dano: c.tipo_dano?.codigo, fuente_tipo: c.fuente_tipo, severidad: c.severidad?.codigo, fuente_severidad: c.fuente_severidad,
+        tipo_deterioro: c.tipo_deterioro?.codigo, fuente_tipo: c.fuente_tipo, severidad: c.severidad?.codigo, fuente_severidad: c.fuente_severidad,
         tipo_via: c.tipo_via?.codigo, prioridad: c.prioridad?.codigo, estado_atencion: c.estado_atencion, intervencion: c.intervencion?.codigo,
       })));
       await api.post('reportes/exportar', { ids: r.data.map((c) => c.id) });
@@ -115,7 +115,7 @@ export default function ReportesView() {
             <input className="control pl-9" value={f.q} onChange={(e) => set('q', e.target.value)} placeholder="Código, vía, barrio o persona" aria-label="Buscar" />
           </div>
           <div className="min-w-[140px] flex-1"><Selector valor={f.barrio_id} onCambio={(v) => set('barrio_id', v)} vacio="Todos los barrios" opciones={barrios.map((b) => ({ valor: String(b.id), texto: b.nombre }))} aria-label="Barrio" /></div>
-          <div className="min-w-[150px] flex-1"><Selector valor={f.tipo_dano_id} onCambio={(v) => set('tipo_dano_id', v)} vacio="Todo tipo de daño" opciones={(cat?.tipos_deterioro || []).map((t) => ({ valor: String(t.id), texto: t.nombre }))} aria-label="Tipo de daño" /></div>
+          <div className="min-w-[150px] flex-1"><Selector valor={f.tipo_deterioro_id} onCambio={(v) => set('tipo_deterioro_id', v)} vacio="Todo tipo de daño" opciones={(cat?.tipos_deterioro || []).map((t) => ({ valor: String(t.id), texto: t.nombre }))} aria-label="Tipo de daño" /></div>
           <div className="min-w-[130px] flex-1"><Selector valor={f.severidad} onCambio={(v) => set('severidad', v)} vacio="Toda severidad" opciones={[{ valor: 'alta', texto: 'Alta' }, { valor: 'media', texto: 'Media' }, { valor: 'baja', texto: 'Baja' }, { valor: 'sin', texto: 'Sin clasificar' }]} aria-label="Severidad" /></div>
           <div className="w-[150px]"><input type="date" className="control" value={f.desde} onChange={(e) => set('desde', e.target.value)} aria-label="Capturado desde" title="Capturado desde" /></div>
           <div className="w-[150px]"><input type="date" className="control" value={f.hasta} onChange={(e) => set('hasta', e.target.value)} aria-label="Capturado hasta" title="Capturado hasta" /></div>
@@ -123,7 +123,7 @@ export default function ReportesView() {
             <input type="checkbox" className="h-4 w-4 accent-[#1d5faf]" checked={f.con_alertas} onChange={(e) => set('con_alertas', e.target.checked)} />Con alertas
           </label>
           <div className="w-[190px]"><Selector valor={f.orden} onCambio={(v) => set('orden', v)} opciones={[{ valor: 'recibido_desc', texto: 'Más recientes primero' }, { valor: 'recibido_asc', texto: 'Más antiguos primero' }, { valor: 'severidad_desc', texto: 'Mayor severidad primero' }]} aria-label="Orden" /></div>
-          {filtrosActivos && <Boton variante="fantasma" icono={FilterX} onClick={() => setF((x) => ({ ...x, q: '', barrio_id: '', tipo_dano_id: '', severidad: '', desde: '', hasta: '', con_alertas: false }))}>Limpiar</Boton>}
+          {filtrosActivos && <Boton variante="fantasma" icono={FilterX} onClick={() => setF((x) => ({ ...x, q: '', barrio_id: '', tipo_deterioro_id: '', severidad: '', desde: '', hasta: '', con_alertas: false }))}>Limpiar</Boton>}
         </div>
 
         {error ? <ErrorCarga error={error} alReintentar={recargar} /> : cargando ? <Cargando filas={8} /> : !datos.data.length ? (
@@ -159,7 +159,7 @@ export default function ReportesView() {
                         <p className="max-w-[150px] truncate text-xs text-tinta-3">{c.reportante}</p>
                       </td>
                       <td className="whitespace-nowrap">
-                        <p className="font-semibold">{c.tipo_dano?.nombre || <span className="font-normal text-tinta-3">Por clasificar</span>}</p>
+                        <p className="font-semibold">{c.tipo_deterioro?.nombre || <span className="font-normal text-tinta-3">Por clasificar</span>}</p>
                         {FUENTE[c.fuente_tipo] && <p className="text-xs text-tinta-3">{FUENTE[c.fuente_tipo] === 'IA' ? 'Sugerido por la IA' : 'Indicado por el ciudadano'}</p>}
                       </td>
                       <td className="whitespace-nowrap"><Severidad severidad={c.severidad} fuente={c.fuente_severidad} /></td>

@@ -38,7 +38,7 @@ export default function BuscadorMapa({ barrios = [], puntos = [], alElegirBarrio
     if (texto.length < 2) return [];
     const bs = barrios.filter((b) => coincide(b.nombre, texto)).slice(0, 4).map((b) => ({ tipo: 'barrio', id: `b${b.id}`, titulo: b.nombre, detalle: 'Barrio', barrio: b }));
     const rs = puntos.filter(({ properties: p }) => coincide(p.id, texto) || coincide(p.via_sector, texto) || coincide(p.punto_referencia, texto)).slice(0, 4)
-      .map(({ properties: p, geometry }) => ({ tipo: 'reporte', id: `r${p.id}`, titulo: `${p.tipo_dano || 'Daño'} ${idCorto(p.id)}`, detalle: [p.via_sector, p.barrio].filter(Boolean).join(', '), reporte: p, lat: geometry.coordinates[1], lon: geometry.coordinates[0] }));
+      .map(({ properties: p, geometry }) => ({ tipo: 'reporte', id: `r${p.id}`, titulo: `${p.tipo_deterioro || 'Daño'} ${idCorto(p.id)}`, detalle: [p.via_sector, p.barrio].filter(Boolean).join(', '), reporte: p, lat: geometry.coordinates[1], lon: geometry.coordinates[0] }));
     return [...bs, ...rs];
   }, [texto, barrios, puntos]);
 
