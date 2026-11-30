@@ -28,6 +28,9 @@ use App\Http\Controllers\Api\UsuarioController;
 use App\Http\Controllers\Api\ValidacionController;
 use Illuminate\Support\Facades\Route;
 
+use App\Http\Controllers\Api\MapaPublicoController;
+use App\Http\Controllers\Api\ResumenPublicoController;
+
 /*
  * API
  *
@@ -46,6 +49,14 @@ Route::get('/', function () {
         'timestamp' => now()->toIso8601String(),
     ]);
 });
+
+Route::get('/publico/mapa', MapaPublicoController::class)
+    ->middleware('throttle:60,1')
+    ->name('publico.mapa');
+
+Route::get('/publico/resumen', ResumenPublicoController::class)
+    ->middleware('throttle:60,1')
+    ->name('publico.resumen');
 
 Route::middleware('auth:supabase')->group(function (){
 
