@@ -10,22 +10,22 @@
 @tailwind utilities;
 
 /*
-  Sistema visual: "señalización vial".
-  Asfalto para la navegación, concreto para el fondo, azul de señal informativa para las acciones
-  y amarillo de demarcación SOLO para la línea de carril que marca dónde estás.
-  Tipografía: Overpass, derivada de la letra de las señales de carretera.
+  Sistema visual institucional: blanco, negro y rojo.
+  Negro para la navegación, blanco/gris claro para el fondo, rojo para las acciones
+  y blanco para la línea de carril que marca dónde estás.
+  Tipografía: Overpass.
 */
 :root {
   color-scheme: light;
-  --asfalto: #24292e;
-  --concreto: #edefee;
+  --asfalto: #111111;
+  --concreto: #f2f2f2;
   --superficie: #ffffff;
-  --linea: #d9dddb;
-  --tinta: #1e2328;
-  --tinta-2: #4e565d;
-  --tinta-3: #737c83;
-  --senal: #1d5faf;
-  --demarcacion: #f2b300;
+  --linea: #dedede;
+  --tinta: #141414;
+  --tinta-2: #4a4a4a;
+  --tinta-3: #747474;
+  --senal: #d6001c;
+  --demarcacion: #ffffff;
   --sev-1: #e39a7f;
   --sev-2: #c8553a;
   --sev-3: #86281a;
@@ -39,7 +39,7 @@
   }
   h1, h2, h3, h4 { @apply text-tinta; letter-spacing: -0.01em; }
   :focus-visible { outline: 2px solid var(--senal); outline-offset: 2px; border-radius: 4px; }
-  ::selection { background: #cfe0f6; }
+  ::selection { background: #f7c9d0; }
   input, select, textarea, button { font: inherit; }
   [hidden] { display: none !important; }
 }
@@ -47,7 +47,7 @@
 @layer components {
   .num { font-variant-numeric: tabular-nums; }
 
-  /* Textura de asfalto: grano fino sobre el gris de la barra lateral */
+  /* Textura de grano fino sobre el negro de la barra lateral */
   .asfalto {
     background-color: var(--asfalto);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .055 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -69,19 +69,19 @@
   select.control {
     appearance: none;
     padding-right: 2rem;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%234e565d' stroke-width='1.6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%234a4a4a' stroke-width='1.6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.75rem center;
   }
   .tabla { @apply w-full text-sm; border-collapse: separate; border-spacing: 0; }
-  .tabla th { @apply text-left font-semibold text-tinta-2 bg-[#f6f7f6] border-b border-linea px-3 py-2 whitespace-nowrap; position: sticky; top: 0; z-index: 1; }
+  .tabla th { @apply text-left font-semibold text-tinta-2 bg-[#f6f6f6] border-b border-linea px-3 py-2 whitespace-nowrap; position: sticky; top: 0; z-index: 1; }
   .tabla td { @apply border-b border-linea px-3 py-2.5 align-middle; }
   .tabla tbody tr:last-child td { border-bottom: 0; }
   .fila-clic { @apply cursor-pointer hover:bg-senal-suave/50; }
 }
 
 /* Leaflet con la paleta del observatorio */
-.leaflet-container { font-family: Overpass, system-ui, sans-serif; background: #e8eae9; }
+.leaflet-container { font-family: Overpass, system-ui, sans-serif; background: #e9e9e9; }
 .leaflet-control-attribution { font-size: 10px; background: rgba(255, 255, 255, 0.8) !important; }
 .leaflet-tooltip.etiqueta-mapa {
   background: var(--tinta); color: #fff; border: 0; border-radius: 6px; padding: 4px 8px; font-size: 12px; box-shadow: 0 4px 10px rgba(0,0,0,.2);
@@ -99,7 +99,7 @@
   display: grid;
   place-items: center;
   border-radius: 9999px;
-  background: #24292e;
+  background: #111111;
   color: #fff;
   font-weight: 800;
   font-size: 13px;
@@ -115,6 +115,6 @@
   html, body { background: #fff !important; }
   header.sticky, aside, nav, button, .leaflet-control-container { display: none !important; }
   main { max-width: none !important; padding: 0 !important; }
-  .panel { break-inside: avoid; box-shadow: none !important; border: 1px solid #cfd4d1 !important; }
+  .panel { break-inside: avoid; box-shadow: none !important; border: 1px solid #cfcfcf !important; }
   a { color: inherit !important; text-decoration: none !important; }
 }
